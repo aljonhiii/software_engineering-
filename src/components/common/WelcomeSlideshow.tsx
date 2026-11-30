@@ -6,8 +6,9 @@
  * 2. Simple Steps, Fresher Shoes (Shoe & Service Selection + hanging the pair in the chamber)
  * 3. Touchless & Ready to Wear (Payment & Clean Pickup)
  *
- * Designed with enlarged realistic kiosk machine vector illustrations,
- * prominent touchscreen primary button with arrow icon, and clear step progress indicators.
+ * Desktop Web retains its exact original vertical layout and sizes.
+ * Tablet Landscape uses a balanced 2-column horizontal hero; Tablet Portrait scales
+ * proportionally so the entire welcome experience fits without scrolling.
  */
 
 import React, { useState, useEffect, useCallback } from 'react';
@@ -21,6 +22,7 @@ import {
 } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { Colors, Spacing } from '../../constants';
+import { useResponsive } from '../../hooks';
 import { KioskMachineIllustration } from './KioskMachineIllustration';
 
 interface SlideData {
@@ -57,9 +59,20 @@ const SLIDES: SlideData[] = [
 interface WelcomeSlideshowProps {
   isTablet: boolean;
   onPressGetStarted: () => void;
+  headerSlot?: React.ReactNode;
 }
 
-export function WelcomeSlideshow({ isTablet, onPressGetStarted }: WelcomeSlideshowProps) {
+export function WelcomeSlideshow({
+  isTablet,
+  onPressGetStarted,
+  headerSlot,
+}: WelcomeSlideshowProps) {
+  const {
+    height,
+    isTabletKiosk,
+    isTabletLandscape,
+    isShortLandscape,
+  } = useResponsive();
   const [currentSlideIndex, setCurrentSlideIndex] = useState(0);
   const [fadeAnim] = useState(() => new Animated.Value(1));
   const [slideAnim] = useState(() => new Animated.Value(0));
@@ -110,11 +123,115 @@ export function WelcomeSlideshow({ isTablet, onPressGetStarted }: WelcomeSlidesh
   }, [currentSlideIndex, switchSlide]);
 
   const currentSlide = SLIDES[currentSlideIndex];
-  // Enlarged realistic machine graphic
-  const graphicSize = isTablet ? 320 : 260;
+
+  // Tablet Landscape: balanced 2-column horizontal showcase (zero scroll)
+  if (isTabletLandscape) {
+    const landscapeGraphicSize = Math.max(190, Math.min(Math.round(height * 0.54), 300));
+    return (
+      <View style={styles.landscapeRoot}>
+        {/* Left Column: Animated Footwear Showcase */}
+        <Animated.View
+          style={[
+            styles.landscapeVisualCol,
+            {
+              opacity: fadeAnim,
+              transform: [{ translateX: slideAnim }],
+            },
+          ]}
+        >
+          <KioskMachineIllustration step={currentSlide.step} size={landscapeGraphicSize} />
+        </Animated.View>
+
+        {/* Right Column: Brand Logo + Copy + Dots + Primary CTA */}
+        <View style={styles.landscapeCopyCol}>
+          {headerSlot && <View style={styles.landscapeLogoSlot}>{headerSlot}</View>}
+
+          <Animated.View
+            style={[
+              styles.landscapeTextWrap,
+              {
+                opacity: fadeAnim,
+                transform: [{ translateX: slideAnim }],
+              },
+            ]}
+          >
+            <Text
+              style={[
+                styles.title,
+                styles.landscapeTitle,
+                isShortLandscape && styles.landscapeTitleShort,
+              ]}
+            >
+              {currentSlide.title}
+            </Text>
+            <Text
+              style={[
+                styles.subtitle,
+                styles.landscapeSubtitle,
+                isShortLandscape && styles.landscapeSubtitleShort,
+              ]}
+            >
+              {currentSlide.description}
+            </Text>
+          </Animated.View>
+
+          <View style={styles.landscapeDotsRow}>
+            {SLIDES.map((slide, index) => {
+              const isActive = index === currentSlideIndex;
+              return (
+                <TouchableOpacity
+                  key={slide.id}
+                  style={styles.dotTouchTarget}
+                  onPress={() => switchSlide(index, index > currentSlideIndex ? 'next' : 'prev')}
+                  activeOpacity={0.8}
+                  accessibilityLabel={`Go to onboarding step ${index + 1}`}
+                  accessibilityRole="button"
+                >
+                  <View style={[styles.dot, isActive && styles.dotActive]} />
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+
+          <View style={styles.landscapeActionWrap}>
+            <TouchableOpacity
+              style={[
+                styles.getStartedButton,
+                isShortLandscape ? styles.getStartedButtonShort : styles.getStartedButtonTabletProp,
+              ]}
+              onPress={onPressGetStarted}
+              activeOpacity={0.88}
+              accessibilityLabel="Get Started with KixCleen shoe cleaning"
+              accessibilityRole="button"
+            >
+              <View style={styles.buttonContentRow}>
+                <Text style={styles.getStartedText}>GET STARTED</Text>
+                <Svg width={20} height={20} viewBox="0 0 24 24" fill="none">
+                  <Path
+                    d="M5 12H19M19 12L12 5M19 12L12 19"
+                    stroke="#FFFFFF"
+                    strokeWidth="2.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </Svg>
+              </View>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </View>
+    );
+  }
+
+  // Tablet Portrait uses proportional sizing; Desktop Web retains exact 320 / 260
+  const graphicSize = isTabletKiosk
+    ? Math.max(210, Math.min(Math.round(height * 0.29), 295))
+    : isTablet
+    ? 320
+    : 260;
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, isTabletKiosk && styles.containerTabletPortrait]}>
       {/* Animated Slide Content (Machine Illustration + Copy) */}
       <Animated.View
         style={[
@@ -131,11 +248,23 @@ export function WelcomeSlideshow({ isTablet, onPressGetStarted }: WelcomeSlidesh
         </View>
 
         {/* Clear Hierarchy: Title & Subtitle */}
-        <View style={styles.textContainer}>
-          <Text style={[styles.title, isTablet && styles.titleTablet]}>
+        <View style={[styles.textContainer, isTabletKiosk && styles.textContainerTabletPortrait]}>
+          <Text
+            style={[
+              styles.title,
+              isTablet && !isTabletKiosk && styles.titleTablet,
+              isTabletKiosk && styles.titleTabletPortrait,
+            ]}
+          >
             {currentSlide.title}
           </Text>
-          <Text style={[styles.subtitle, isTablet && styles.subtitleTablet]}>
+          <Text
+            style={[
+              styles.subtitle,
+              isTablet && !isTabletKiosk && styles.subtitleTablet,
+              isTabletKiosk && styles.subtitleTabletPortrait,
+            ]}
+          >
             {currentSlide.description}
           </Text>
         </View>
@@ -165,7 +294,8 @@ export function WelcomeSlideshow({ isTablet, onPressGetStarted }: WelcomeSlidesh
         <TouchableOpacity
           style={[
             styles.getStartedButton,
-            isTablet && styles.getStartedButtonTablet,
+            isTablet && !isTabletKiosk && styles.getStartedButtonTablet,
+            isTabletKiosk && styles.getStartedButtonTabletProp,
           ]}
           onPress={onPressGetStarted}
           activeOpacity={0.88}
@@ -198,6 +328,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: Spacing.xs,
   },
+  containerTabletPortrait: {
+    gap: Spacing.sm,
+  },
   slideContent: {
     width: '100%',
     alignItems: 'center',
@@ -217,10 +350,14 @@ const styles = StyleSheet.create({
     maxWidth: 580,
     minHeight: 90,
   },
+  textContainerTabletPortrait: {
+    minHeight: 82,
+    marginTop: Spacing.xs,
+  },
   title: {
     fontSize: 26,
     fontWeight: '800',
-    color: '#0F172A', // Obsidian Slate
+    color: '#0F172A',
     letterSpacing: -0.5,
     textAlign: 'center',
     marginBottom: Spacing.xs,
@@ -233,10 +370,14 @@ const styles = StyleSheet.create({
     fontSize: 32,
     marginBottom: Spacing.sm,
   },
+  titleTabletPortrait: {
+    fontSize: 28,
+    marginBottom: Spacing.xs,
+  },
   subtitle: {
     fontSize: 15,
     fontWeight: '400',
-    color: '#475569', // Readable Slate Grey
+    color: '#475569',
     textAlign: 'center',
     lineHeight: 22,
     maxWidth: 480,
@@ -249,6 +390,11 @@ const styles = StyleSheet.create({
     fontSize: 17,
     lineHeight: 25,
     maxWidth: 540,
+  },
+  subtitleTabletPortrait: {
+    fontSize: 16,
+    lineHeight: 23,
+    maxWidth: 500,
   },
   dotsContainer: {
     flexDirection: 'row',
@@ -266,12 +412,12 @@ const styles = StyleSheet.create({
     width: 10,
     height: 8,
     borderRadius: 4,
-    backgroundColor: '#CBD5E1', // Inactive light slate
+    backgroundColor: '#CBD5E1',
   },
   dotActive: {
-    width: 34, // Prominently elongated active indicator
+    width: 34,
     height: 8,
-    backgroundColor: Colors.primary, // #0284C7
+    backgroundColor: Colors.primary,
     borderRadius: 4,
   },
   actionContainer: {
@@ -281,10 +427,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.sm,
   },
   getStartedButton: {
-    backgroundColor: Colors.primary, // #0284C7
+    backgroundColor: Colors.primary,
     minHeight: 58,
     paddingHorizontal: Spacing.lg,
-    borderRadius: 9999, // Pill shape
+    borderRadius: 9999,
     alignItems: 'center',
     justifyContent: 'center',
     shadowColor: Colors.primary,
@@ -295,6 +441,12 @@ const styles = StyleSheet.create({
   },
   getStartedButtonTablet: {
     minHeight: 64,
+  },
+  getStartedButtonTabletProp: {
+    minHeight: 56,
+  },
+  getStartedButtonShort: {
+    minHeight: 50,
   },
   buttonContentRow: {
     flexDirection: 'row',
@@ -311,5 +463,65 @@ const styles = StyleSheet.create({
       web: '"Plus Jakarta Sans", "Outfit", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
       default: undefined,
     }),
+  },
+
+  // Tablet Landscape 2-column hero styles
+  landscapeRoot: {
+    flex: 1,
+    width: '100%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 28,
+    paddingHorizontal: Spacing.sm,
+  },
+  landscapeVisualCol: {
+    flex: 0.95,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  landscapeCopyCol: {
+    flex: 1.05,
+    alignItems: 'center',
+    justifyContent: 'center',
+    maxWidth: 480,
+  },
+  landscapeLogoSlot: {
+    marginBottom: 4,
+  },
+  landscapeTextWrap: {
+    width: '100%',
+    alignItems: 'center',
+    minHeight: 84,
+  },
+  landscapeTitle: {
+    fontSize: 27,
+    marginBottom: 6,
+    textAlign: 'center',
+  },
+  landscapeTitleShort: {
+    fontSize: 23,
+    marginBottom: 4,
+  },
+  landscapeSubtitle: {
+    fontSize: 15,
+    lineHeight: 21,
+    maxWidth: 440,
+    textAlign: 'center',
+  },
+  landscapeSubtitleShort: {
+    fontSize: 13.5,
+    lineHeight: 19,
+  },
+  landscapeDotsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    marginVertical: 6,
+  },
+  landscapeActionWrap: {
+    width: '100%',
+    maxWidth: 340,
+    marginTop: 4,
   },
 });

@@ -33,6 +33,8 @@ import { cancelOpenOrder, updateOpenOrderPaymentMethod } from '../services';
 export default function PaymentMethodScreen() {
   const router = useRouter();
   const {
+    isTabletKiosk,
+    isShortLandscape,
     contentMaxWidth,
     horizontalPadding,
     paymentColumns,
@@ -44,7 +46,6 @@ export default function PaymentMethodScreen() {
   );
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  // If user navigated directly or state was cleared, redirect safely in useEffect
   useEffect(() => {
     if (state.selectedServices.length === 0) {
       router.replace('/');
@@ -74,14 +75,133 @@ export default function PaymentMethodScreen() {
     router.back();
   };
 
-  // The order was confirmed on the summary screen, so let the owner see the cancellation
   const handleCancel = () => {
     cancelOpenOrder();
     router.replace('/');
   };
 
-  // Two payment channels side by side on tablets and landscape kiosks
   const isThreeCols = paymentColumns >= 2;
+
+  if (isTabletKiosk) {
+    return (
+      <SafeAreaView style={styles.safeArea} edges={['top', 'bottom', 'left', 'right']}>
+        {/* Docked Top Header */}
+        <View style={[styles.topBar, styles.topBarTablet]}>
+          <View
+            style={[
+              styles.topBarInner,
+              isShortLandscape ? styles.topBarInnerShort : styles.topBarInnerTablet,
+              { maxWidth: contentMaxWidth },
+            ]}
+          >
+            <TouchableOpacity style={styles.backButton} onPress={handleBack} activeOpacity={0.7}>
+              <Ionicons name="arrow-back" size={20} color={Colors.textPrimary} />
+              <Text style={styles.backButtonText}>Back to Summary</Text>
+            </TouchableOpacity>
+            <Text style={styles.stepIndicator}>Step 5 of 10: Payment Method</Text>
+            <TouchableOpacity
+              style={styles.cancelButtonTablet}
+              onPress={handleCancel}
+              activeOpacity={0.7}
+            >
+              <Text style={styles.cancelButtonText}>Cancel</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+
+        {/* Zero-Scroll Tablet Stage */}
+        <View
+          style={[
+            styles.tabletMainStage,
+            { paddingHorizontal: horizontalPadding },
+            isShortLandscape && styles.tabletMainStageShort,
+          ]}
+        >
+          <View style={[styles.tabletContentInner, { maxWidth: contentMaxWidth }]}>
+            {/* Compact Horizontal Amount Banner */}
+            <View style={[styles.amountBannerTablet, isShortLandscape && styles.amountBannerShort]}>
+              <View style={styles.amountBannerLeft}>
+                <Text style={styles.amountLabel}>Total Amount Due</Text>
+                <View style={styles.servicePillTablet}>
+                  <Text style={styles.servicePillText} numberOfLines={1}>
+                    {state.selectedShoeCategory?.name} • {describeServices(state.selectedServices)}
+                    {state.selectedAddons.length > 0 ? ' + Dryer' : ''}
+                  </Text>
+                </View>
+              </View>
+              <Text style={[styles.amountValueTablet, isShortLandscape && styles.amountValueShort]}>
+                {formatPrice(state.totalPrice)}
+              </Text>
+            </View>
+
+            <ScreenHeader
+              compact
+              title="SELECT PAYMENT METHOD"
+              subtitle="Choose your preferred payment channel to activate the shoe cleaning kiosk"
+            />
+
+            {errorMessage && (
+              <ErrorBanner
+                message={errorMessage}
+                onDismiss={() => setErrorMessage(null)}
+              />
+            )}
+
+            {/* 2-Column Payment Cards Filling Available Space */}
+            <View style={styles.tabletMethodsRow}>
+              <View style={styles.methodWrapperRow}>
+                <PaymentMethodCard
+                  method="coins"
+                  title="Coin Slot"
+                  subtitle="Accepts ₱1, ₱5, ₱10, ₱20 coins"
+                  icon="cash-outline"
+                  isSelected={selectedMethod === 'coins'}
+                  onSelect={handleSelectMethod}
+                  compact
+                />
+              </View>
+
+              <View style={styles.methodWrapperRow}>
+                <PaymentMethodCard
+                  method="ewallet"
+                  title="E-Wallet (QR)"
+                  subtitle="GCash, Maya, QR Ph"
+                  icon="qr-code-outline"
+                  isSelected={selectedMethod === 'ewallet'}
+                  onSelect={handleSelectMethod}
+                  compact
+                />
+              </View>
+            </View>
+          </View>
+        </View>
+
+        {/* Docked Bottom Action Bar */}
+        <View style={[styles.bottomBarDocked, isShortLandscape && styles.bottomBarDockedShort]}>
+          <View style={[styles.bottomBarInner, { maxWidth: contentMaxWidth }]}>
+            <View style={styles.selectedInfo}>
+              <Text style={styles.selectedLabel}>Payment Channel:</Text>
+              <Text style={styles.selectedName} numberOfLines={1}>
+                {selectedMethod
+                  ? selectedMethod === 'ewallet'
+                    ? 'Contactless E-Wallet (QR)'
+                    : 'Coin Slot'
+                  : 'Select a payment method above'}
+              </Text>
+            </View>
+
+            <PrimaryButton
+              title="Proceed to Payment"
+              onPress={handleContinue}
+              disabled={!selectedMethod}
+              size="large"
+              style={styles.proceedButtonTablet}
+            />
+          </View>
+        </View>
+      </SafeAreaView>
+    );
+  }
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -217,6 +337,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.md,
     ...Shadows.small,
   },
+  topBarTablet: {
+    paddingHorizontal: 24,
+  },
   topBarInner: {
     width: '100%',
     flexDirection: 'row',
@@ -224,10 +347,18 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: Spacing.md,
   },
+  topBarInnerTablet: {
+    paddingVertical: 10,
+  },
+  topBarInnerShort: {
+    paddingVertical: 6,
+  },
   backButton: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.xs,
+    paddingVertical: 4,
+    paddingHorizontal: 8,
   },
   backButtonText: {
     fontSize: Typography.body,
@@ -244,9 +375,87 @@ const styles = StyleSheet.create({
   cancelButton: {
     paddingVertical: Spacing.xs,
   },
+  cancelButtonTablet: {
+    paddingVertical: 6,
+    paddingHorizontal: 14,
+    borderRadius: BorderRadius.full,
+    backgroundColor: '#F8FAFC',
+  },
   cancelButtonText: {
     fontSize: Typography.body,
     color: Colors.textMuted,
+  },
+  tabletMainStage: {
+    flex: 1,
+    alignItems: 'center',
+    paddingVertical: 12,
+    overflow: 'hidden',
+  },
+  tabletMainStageShort: {
+    paddingVertical: 6,
+  },
+  tabletContentInner: {
+    flex: 1,
+    width: '100%',
+    gap: 8,
+  },
+  amountBannerTablet: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: '#FFFFFF',
+    paddingVertical: 12,
+    paddingHorizontal: 18,
+    borderRadius: BorderRadius.lg,
+    borderWidth: 1.5,
+    borderColor: '#E2E8F0',
+    ...Shadows.small,
+  },
+  amountBannerShort: {
+    paddingVertical: 8,
+    paddingHorizontal: 14,
+  },
+  amountBannerLeft: {
+    flex: 1,
+    alignItems: 'flex-start',
+    gap: 4,
+    marginRight: 12,
+  },
+  servicePillTablet: {
+    backgroundColor: 'rgba(2, 132, 199, 0.1)',
+    paddingHorizontal: 12,
+    paddingVertical: 3,
+    borderRadius: BorderRadius.full,
+  },
+  amountValueTablet: {
+    fontSize: 30,
+    fontWeight: Typography.bold,
+    color: Colors.primary,
+  },
+  amountValueShort: {
+    fontSize: 25,
+  },
+  tabletMethodsRow: {
+    flex: 1,
+    flexDirection: 'row',
+    gap: 14,
+    marginTop: 4,
+    maxHeight: 280,
+  },
+  bottomBarDocked: {
+    backgroundColor: '#FFFFFF',
+    borderTopWidth: 1,
+    borderTopColor: '#E2E8F0',
+    paddingVertical: 12,
+    paddingHorizontal: 24,
+    alignItems: 'center',
+    ...Shadows.large,
+  },
+  bottomBarDockedShort: {
+    paddingVertical: 8,
+  },
+  proceedButtonTablet: {
+    minWidth: 210,
   },
   scrollContent: {
     paddingVertical: Spacing.lg,

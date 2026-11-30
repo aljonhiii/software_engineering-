@@ -3,7 +3,7 @@
  * Clean, typography-driven row with toggle checkbox and clear pricing.
  */
 
-import React from 'react';  
+import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { ServiceAddon } from '../../types';
@@ -17,13 +17,22 @@ interface AddonCardProps {
   /** Locked until a cleaning type is chosen */
   disabled?: boolean;
   lockHint?: string;
+  compact?: boolean;
 }
 
-export function AddonCard({ addon, isSelected, onToggle, disabled = false, lockHint }: AddonCardProps) {
+export function AddonCard({
+  addon,
+  isSelected,
+  onToggle,
+  disabled = false,
+  lockHint,
+  compact = false,
+}: AddonCardProps) {
   return (
     <TouchableOpacity
       style={[
         styles.container,
+        compact && styles.containerCompact,
         isSelected && styles.containerSelected,
         disabled && styles.containerDisabled,
       ]}
@@ -37,9 +46,21 @@ export function AddonCard({ addon, isSelected, onToggle, disabled = false, lockH
       accessibilityHint={disabled ? lockHint : undefined}
     >
       <View style={styles.textContainer}>
-        <Text style={styles.name}>{addon.name}</Text>
-        <Text style={styles.description}>{addon.description}</Text>
-        {disabled && lockHint ? (
+        <View style={compact ? styles.compactTitleRow : undefined}>
+          <Text style={[styles.name, compact && styles.nameCompact]}>{addon.name}</Text>
+          {compact && disabled && lockHint ? (
+            <View style={styles.lockPillCompact}>
+              <Ionicons name="lock-closed" size={11} color="#B45309" />
+              <Text style={styles.lockTextCompact} numberOfLines={1}>
+                {lockHint}
+              </Text>
+            </View>
+          ) : null}
+        </View>
+        <Text style={[styles.description, compact && styles.descriptionCompact]}>
+          {addon.description}
+        </Text>
+        {!compact && disabled && lockHint ? (
           <View style={styles.lockRow}>
             <Ionicons name="lock-closed" size={13} color="#B45309" />
             <Text style={styles.lockText}>{lockHint}</Text>
@@ -76,10 +97,36 @@ const styles = StyleSheet.create({
     minHeight: 74,
     ...Shadows.small,
   },
+  containerCompact: {
+    flex: 0,
+    minHeight: 56,
+    paddingVertical: 9,
+    paddingHorizontal: 14,
+  },
   containerDisabled: {
     opacity: 0.55,
     backgroundColor: '#F8FAFC',
     borderStyle: 'dashed',
+  },
+  compactTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  lockPillCompact: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: '#FEF3C7',
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: 999,
+  },
+  lockTextCompact: {
+    fontSize: 11,
+    fontWeight: Typography.semiBold,
+    color: '#B45309',
   },
   lockRow: {
     flexDirection: 'row',
@@ -107,11 +154,19 @@ const styles = StyleSheet.create({
     fontWeight: Typography.bold,
     color: Colors.textPrimary,
   },
+  nameCompact: {
+    fontSize: 15,
+  },
   description: {
     fontSize: 13,
     color: '#475569',
     marginTop: 3,
     lineHeight: 18,
+  },
+  descriptionCompact: {
+    fontSize: 12,
+    marginTop: 1,
+    lineHeight: 16,
   },
   rightSection: {
     flexDirection: 'row',

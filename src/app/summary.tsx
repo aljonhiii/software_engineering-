@@ -30,21 +30,21 @@ import { markOrderOpen, hasOpenOrder, cancelOpenOrder } from '../services';
 export default function OrderSummaryScreen() {
   const router = useRouter();
   const {
+    isTabletKiosk,
+    isTabletLandscape,
+    isShortLandscape,
     contentMaxWidth,
     horizontalPadding,
     summaryTwoColumn,
   } = useResponsive();
   const { state, dispatch } = useOrder();
 
-  // If user navigated directly or state was cleared, redirect safely in useEffect
   useEffect(() => {
     if (state.selectedServices.length === 0) {
       router.replace('/');
     }
   }, [state.selectedServices.length, router]);
 
-  // Returning here (Back button, back gesture or browser Back) after confirming means the
-  // customer left the payment step: report that order as cancelled and give them a new number.
   useFocusEffect(
     useCallback(() => {
       if (hasOpenOrder(state.orderId)) {
@@ -73,6 +73,222 @@ export default function OrderSummaryScreen() {
   const handleEditOrder = () => {
     router.back();
   };
+
+  if (isTabletKiosk) {
+    return (
+      <SafeAreaView style={styles.safeArea} edges={['top', 'bottom', 'left', 'right']}>
+        {/* Docked Top Header */}
+        <View style={[styles.topBar, styles.topBarTablet]}>
+          <View
+            style={[
+              styles.topBarInner,
+              isShortLandscape ? styles.topBarInnerShort : styles.topBarInnerTablet,
+              { maxWidth: contentMaxWidth },
+            ]}
+          >
+            <TouchableOpacity style={styles.backButton} onPress={handleEditOrder} activeOpacity={0.7}>
+              <Ionicons name="arrow-back" size={20} color={Colors.textPrimary} />
+              <Text style={styles.backButtonText}>Edit</Text>
+            </TouchableOpacity>
+            <Text style={styles.stepIndicator}>Step 4 of 10: Order Summary</Text>
+            <TouchableOpacity
+              style={styles.cancelButtonTablet}
+              onPress={() => router.replace('/')}
+              activeOpacity={0.7}
+            >
+              <Text style={styles.cancelButtonText}>Cancel</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+
+        {/* Zero-Scroll Tablet Stage */}
+        <View
+          style={[
+            styles.tabletMainStage,
+            { paddingHorizontal: horizontalPadding },
+            isShortLandscape && styles.tabletMainStageShort,
+          ]}
+        >
+          <View style={[styles.tabletContentInner, { maxWidth: contentMaxWidth }]}>
+            <ScreenHeader
+              compact
+              title="REVIEW YOUR ORDER"
+              subtitle="Please review your selected shoe category and cleaning program before confirming payment"
+            />
+
+            <View
+              style={[
+                styles.tabletSummaryBody,
+                isTabletLandscape ? styles.tabletSummaryRow : styles.tabletSummaryCol,
+                isShortLandscape && styles.tabletSummaryBodyShort,
+              ]}
+            >
+              {/* Receipt Breakdown Card */}
+              <Card
+                style={{
+                  ...styles.receiptCardTablet,
+                  ...(isShortLandscape ? styles.receiptCardShort : {}),
+                  ...(isTabletLandscape ? styles.tabletLeftCol : {}),
+                }}
+              >
+                <View>
+                  <View style={styles.receiptHeader}>
+                    <View style={styles.receiptIconWrapperTablet}>
+                      <Ionicons name="receipt-outline" size={20} color={Colors.primary} />
+                    </View>
+                    <View style={styles.receiptHeaderTexts}>
+                      <Text style={styles.receiptTitleTablet}>Order Breakdown</Text>
+                      <Text style={styles.receiptOrderId}>Session #{state.orderId}</Text>
+                    </View>
+                  </View>
+
+                  <View style={styles.dividerTablet} />
+
+                  <View style={styles.receiptItem}>
+                    <View style={styles.itemLeft}>
+                      <Text style={styles.itemLabelSmall}>Shoe Category</Text>
+                      <Text style={styles.itemNameTablet}>
+                        {state.selectedShoeCategory ? state.selectedShoeCategory.name : 'Other Shoes'}
+                      </Text>
+                      {!isShortLandscape && (
+                        <Text style={styles.itemMetaTablet} numberOfLines={2}>
+                          {state.selectedShoeCategory?.materialCareNote}
+                        </Text>
+                      )}
+                    </View>
+                    <View style={styles.shoeBadge}>
+                      <Text style={styles.shoeBadgeText}>Selected</Text>
+                    </View>
+                  </View>
+
+                  <View style={styles.dividerTablet} />
+
+                  {state.selectedServices.map((service, index) => (
+                    <View key={service.id} style={[styles.receiptItem, index > 0 && { marginTop: 6 }]}>
+                      <View style={styles.itemLeft}>
+                        <Text style={styles.itemLabelSmall}>
+                          {index === 0 ? 'Cleaning Service' : 'Then'}
+                        </Text>
+                        <Text style={styles.itemNameTablet}>{service.name}</Text>
+                        <Text style={styles.itemMetaTablet}>
+                          Fine mist via Pump {service.pump} • {formatDuration(service.durationMinutes)}
+                        </Text>
+                      </View>
+                      <Text style={styles.itemPriceTablet}>{formatPrice(service.price)}</Text>
+                    </View>
+                  ))}
+
+                  {state.selectedAddons.length > 0 && (
+                    <View style={styles.addonsCompactWrap}>
+                      {state.selectedAddons.map((addon) => (
+                        <View key={addon.id} style={styles.receiptItemSub}>
+                          <View style={styles.itemLeft}>
+                            <Text style={styles.subItemNameTablet}>+ {addon.name}</Text>
+                          </View>
+                          <Text style={styles.subItemPrice}>
+                            {formatPrice(addon.price)}
+                          </Text>
+                        </View>
+                      ))}
+                    </View>
+                  )}
+                </View>
+
+                <View>
+                  <View style={styles.dividerTablet} />
+                  <View style={styles.totalRow}>
+                    <View>
+                      <Text style={styles.totalTitleTablet}>Total Amount</Text>
+                      <Text style={styles.totalMeta}>Automated supplies included</Text>
+                    </View>
+                    <Text style={[styles.totalPriceTablet, isShortLandscape && styles.totalPriceShort]}>
+                      {formatPrice(state.totalPrice)}
+                    </Text>
+                  </View>
+                </View>
+              </Card>
+
+              {/* Right / Lower Column: Checklist + Action Buttons */}
+              <View style={isTabletLandscape ? styles.tabletRightCol : styles.tabletPortraitBottomCol}>
+                <Card
+                  style={{
+                    ...styles.instructionsCardTablet,
+                    ...(isShortLandscape ? styles.instructionsCardShort : {}),
+                  }}
+                >
+                  <View style={styles.instructionHeaderTablet}>
+                    <Ionicons name="information-circle-outline" size={20} color={Colors.accent} />
+                    <Text style={styles.instructionsTitleTablet}>Important Reminders</Text>
+                  </View>
+
+                  <View style={[styles.checklistTablet, isShortLandscape && styles.checklistShort]}>
+                    <View style={styles.checkItem}>
+                      <Ionicons name="checkmark-circle" size={18} color={Colors.primary} />
+                      <Text style={styles.checkTextTablet}>
+                        Ensure both shoes have no wet mud or loose gravel inside.
+                      </Text>
+                    </View>
+
+                    <View style={styles.checkItem}>
+                      <Ionicons name="checkmark-circle" size={18} color={Colors.primary} />
+                      <Text style={styles.checkTextTablet}>
+                        Tie or tuck loose laces securely inside the shoe opening.
+                      </Text>
+                    </View>
+
+                    <View style={styles.checkItem}>
+                      <Ionicons name="checkmark-circle" size={18} color={Colors.primary} />
+                      <Text style={styles.checkTextTablet}>
+                        Chamber door locks magnetically once the cleaning cycle begins.
+                      </Text>
+                    </View>
+                  </View>
+                </Card>
+
+                <View
+                  style={
+                    isShortLandscape || !isTabletLandscape
+                      ? styles.actionButtonsRowTablet
+                      : styles.actionButtonsStackTablet
+                  }
+                >
+                  {isShortLandscape || !isTabletLandscape ? (
+                    <>
+                      <PrimaryButton
+                        title="EDIT ORDER"
+                        onPress={handleEditOrder}
+                        variant="outline"
+                        style={styles.editBtnRow}
+                      />
+                      <PrimaryButton
+                        title="CONFIRM ORDER"
+                        onPress={handleConfirmOrder}
+                        size="large"
+                        style={styles.confirmBtnRow}
+                      />
+                    </>
+                  ) : (
+                    <>
+                      <PrimaryButton
+                        title="CONFIRM ORDER"
+                        onPress={handleConfirmOrder}
+                        size="large"
+                      />
+                      <PrimaryButton
+                        title="EDIT ORDER"
+                        onPress={handleEditOrder}
+                        variant="outline"
+                      />
+                    </>
+                  )}
+                </View>
+              </View>
+            </View>
+          </View>
+        </View>
+      </SafeAreaView>
+    );
+  }
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -141,7 +357,7 @@ export default function OrderSummaryScreen() {
 
                 <View style={styles.divider} />
 
-                {/* Cleaning lanes (one row per selected type, runs one at a time) */}
+                {/* Cleaning lanes */}
                 {state.selectedServices.map((service, index) => (
                   <View key={service.id} style={styles.receiptItem}>
                     <View style={styles.itemLeft}>
@@ -256,6 +472,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.md,
     ...Shadows.small,
   },
+  topBarTablet: {
+    paddingHorizontal: 24,
+  },
   topBarInner: {
     width: '100%',
     flexDirection: 'row',
@@ -263,10 +482,18 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: Spacing.md,
   },
+  topBarInnerTablet: {
+    paddingVertical: 10,
+  },
+  topBarInnerShort: {
+    paddingVertical: 6,
+  },
   backButton: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.xs,
+    paddingVertical: 4,
+    paddingHorizontal: 8,
   },
   backButtonText: {
     fontSize: Typography.body,
@@ -283,9 +510,165 @@ const styles = StyleSheet.create({
   cancelButton: {
     paddingVertical: Spacing.xs,
   },
+  cancelButtonTablet: {
+    paddingVertical: 6,
+    paddingHorizontal: 14,
+    borderRadius: BorderRadius.full,
+    backgroundColor: '#F8FAFC',
+  },
   cancelButtonText: {
     fontSize: Typography.body,
     color: Colors.textMuted,
+  },
+  tabletMainStage: {
+    flex: 1,
+    alignItems: 'center',
+    paddingVertical: 10,
+    overflow: 'hidden',
+  },
+  tabletMainStageShort: {
+    paddingVertical: 6,
+  },
+  tabletContentInner: {
+    flex: 1,
+    width: '100%',
+  },
+  tabletSummaryBody: {
+    flex: 1,
+    marginTop: 6,
+    gap: 14,
+  },
+  tabletSummaryBodyShort: {
+    marginTop: 4,
+    gap: 10,
+  },
+  tabletSummaryRow: {
+    flexDirection: 'row',
+    alignItems: 'stretch',
+  },
+  tabletSummaryCol: {
+    flexDirection: 'column',
+    justifyContent: 'space-between',
+  },
+  tabletLeftCol: {
+    flex: 1.12,
+  },
+  tabletRightCol: {
+    flex: 0.88,
+    justifyContent: 'space-between',
+    gap: 10,
+  },
+  tabletPortraitBottomCol: {
+    gap: 12,
+  },
+  receiptCardTablet: {
+    padding: 18,
+    borderRadius: BorderRadius.lg,
+    justifyContent: 'space-between',
+  },
+  receiptCardShort: {
+    padding: 12,
+  },
+  receiptIconWrapperTablet: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: 'rgba(0, 210, 180, 0.15)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  receiptTitleTablet: {
+    fontSize: 17,
+    fontWeight: Typography.bold,
+    color: Colors.textPrimary,
+  },
+  dividerTablet: {
+    height: 1,
+    backgroundColor: Colors.border,
+    marginVertical: 8,
+  },
+  itemNameTablet: {
+    fontSize: 15,
+    fontWeight: Typography.semiBold,
+    color: Colors.textPrimary,
+  },
+  itemMetaTablet: {
+    fontSize: 11.5,
+    color: Colors.textSecondary,
+    marginTop: 1,
+    lineHeight: 15,
+  },
+  itemPriceTablet: {
+    fontSize: 17,
+    fontWeight: Typography.bold,
+    color: Colors.accent,
+  },
+  addonsCompactWrap: {
+    marginTop: 6,
+  },
+  subItemNameTablet: {
+    fontSize: 13.5,
+    color: Colors.textPrimary,
+    fontWeight: Typography.medium,
+  },
+  totalTitleTablet: {
+    fontSize: 16,
+    fontWeight: Typography.bold,
+    color: Colors.textPrimary,
+  },
+  totalPriceTablet: {
+    fontSize: 28,
+    fontWeight: Typography.bold,
+    color: Colors.primary,
+  },
+  totalPriceShort: {
+    fontSize: 24,
+  },
+  instructionsCardTablet: {
+    flex: 1,
+    padding: 18,
+    backgroundColor: Colors.surface,
+    borderRadius: BorderRadius.lg,
+    justifyContent: 'center',
+  },
+  instructionsCardShort: {
+    padding: 12,
+  },
+  instructionHeaderTablet: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.xs,
+    marginBottom: 10,
+  },
+  instructionsTitleTablet: {
+    fontSize: 16,
+    fontWeight: Typography.bold,
+    color: Colors.textPrimary,
+  },
+  checklistTablet: {
+    gap: 10,
+  },
+  checklistShort: {
+    gap: 6,
+  },
+  checkTextTablet: {
+    flex: 1,
+    fontSize: 12.5,
+    color: Colors.textSecondary,
+    lineHeight: 17,
+  },
+  actionButtonsStackTablet: {
+    gap: 8,
+  },
+  actionButtonsRowTablet: {
+    flexDirection: 'row',
+    gap: 10,
+  },
+  editBtnRow: {
+    flex: 0.42,
+  },
+  confirmBtnRow: {
+    flex: 0.58,
   },
   scrollContent: {
     paddingVertical: Spacing.lg,

@@ -9,14 +9,21 @@ import { View, Image, StyleSheet } from 'react-native';
 
 interface KixCleenLogoProps {
   isTablet?: boolean;
+  width?: number;
+  height?: number;
 }
 
-export function KixCleenLogo({ isTablet = false }: KixCleenLogoProps) {
+export function KixCleenLogo({ isTablet = false, width, height }: KixCleenLogoProps) {
   return (
     <View style={styles.container}>
       <Image
         source={require('../../assets/kixcleen-logo.png')}
-        style={[styles.logoImage, isTablet && styles.logoImageTablet]}
+        style={[
+          styles.logoImage,
+          isTablet && styles.logoImageTablet,
+          width !== undefined ? { width } : null,
+          height !== undefined ? { height } : null,
+        ]}
         resizeMode="contain"
       />
     </View>

@@ -45,7 +45,15 @@ import { useResponsive } from '../hooks';
 
 export default function PaymentProcessingScreen() {
   const router = useRouter();
-  const { contentMaxWidth, horizontalPadding } = useResponsive();
+  const {
+    height,
+    isTabletKiosk,
+    isTabletLandscape,
+    isShortLandscape,
+    isCompactPortrait,
+    contentMaxWidth,
+    horizontalPadding,
+  } = useResponsive();
   const { state, dispatch } = useOrder();
 
   const [isVerifying, setIsVerifying] = useState(false);
@@ -56,7 +64,6 @@ export default function PaymentProcessingScreen() {
   const totalPrice = state.totalPrice;
   const hasOrder = state.selectedServices.length > 0;
 
-  // After a reload (or opening this URL directly) there is no order to pay for: go home
   useEffect(() => {
     if (!hasOrder) {
       router.replace('/');
@@ -101,7 +108,6 @@ export default function PaymentProcessingScreen() {
         transactionId: txId,
       });
 
-      // Synchronize order with KixCleen Monitoring Platform
       markOrderPaid(state.orderId);
       recordKioskTransaction({
         orderId: state.orderId,
@@ -135,7 +141,6 @@ export default function PaymentProcessingScreen() {
       setIsLoadingQr(false);
       setCountdownSeconds(AppConfig.xendit.qrExpirySeconds);
 
-      // Start countdown
       countdownRef.current = setInterval(() => {
         setCountdownSeconds((prev) => {
           if (prev <= 1) {
@@ -148,7 +153,6 @@ export default function PaymentProcessingScreen() {
         });
       }, 1000);
 
-      // Start polling status
       pollingRef.current = setInterval(async () => {
         const { isPaid } = await checkPaymentStatus(details.sourceId);
         if (isPaid) {
@@ -161,7 +165,6 @@ export default function PaymentProcessingScreen() {
     }
   }, [handlePaymentSuccess, state.orderId, stopCountdown, stopPolling, totalPrice]);
 
-  // Initialize Digital Payment when method is ewallet
   useEffect(() => {
     let isCancelled = false;
 
@@ -207,7 +210,6 @@ export default function PaymentProcessingScreen() {
           transactionId: result.transactionId,
         });
 
-        // Synchronize order with KixCleen Monitoring Platform
         markOrderPaid(state.orderId);
         recordKioskTransaction({
           orderId: state.orderId,
@@ -262,7 +264,6 @@ export default function PaymentProcessingScreen() {
           transactionId: result.transactionId,
         });
 
-        // Synchronize cash transaction with KixCleen Monitoring Platform
         markOrderPaid(state.orderId);
         const channelName = 'Coin Slot';
         recordKioskTransaction({
@@ -309,6 +310,410 @@ export default function PaymentProcessingScreen() {
 
   if (!hasOrder) {
     return null;
+  }
+
+  if (isTabletKiosk) {
+    const tabletQrSize = isTabletLandscape
+      ? Math.max(132, Math.min(Math.round(height * 0.31), 174))
+      : isCompactPortrait
+      ? 162
+      : 184;
+
+    return (
+      <SafeAreaView style={styles.safeArea} edges={['top', 'bottom', 'left', 'right']}>
+        {/* Docked Top Header */}
+        <View style={[styles.topBar, styles.topBarTablet]}>
+          <View
+            style={[
+              styles.topBarInner,
+              isShortLandscape ? styles.topBarInnerShort : styles.topBarInnerTablet,
+              { maxWidth: contentMaxWidth },
+            ]}
+          >
+            <TouchableOpacity
+              style={styles.backButton}
+              onPress={() => router.back()}
+              disabled={isVerifying}
+              activeOpacity={0.7}
+            >
+              <Ionicons name="arrow-back" size={20} color={Colors.textPrimary} />
+              <Text style={styles.backButtonText}>Change Method</Text>
+            </TouchableOpacity>
+            <Text style={styles.stepIndicator}>Step 6 of 10: Payment Processing</Text>
+            <TouchableOpacity
+              style={styles.cancelButtonTablet}
+              onPress={handleCancel}
+              disabled={isVerifying}
+              activeOpacity={0.7}
+            >
+              <Text style={styles.cancelButtonText}>Cancel</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+
+        {/* Zero-Scroll Tablet Stage */}
+        <View
+          style={[
+            styles.tabletMainStage,
+            { paddingHorizontal: horizontalPadding },
+            isShortLandscape && styles.tabletMainStageShort,
+          ]}
+        >
+          <View style={[styles.tabletContentInner, { maxWidth: contentMaxWidth }]}>
+            {/* Compact Inline Amount Due Strip */}
+            <View style={[styles.amountBannerTablet, isShortLandscape && styles.amountBannerShort]}>
+              <View style={styles.amountBannerLeft}>
+                <Text style={styles.amountLabel}>Total Amount Due</Text>
+                <Text style={styles.amountNoteTablet} numberOfLines={1}>
+                  Channel: {method === 'coins' ? 'COIN SLOT' : 'E-WALLET (QR)'} •{' '}
+                  {state.selectedShoeCategory?.name} ({describeServices(state.selectedServices)}
+                  {state.selectedAddons.length > 0 ? ' + Dryer' : ''})
+                </Text>
+              </View>
+              <Text style={[styles.amountValueTablet, isShortLandscape && styles.amountValueShort]}>
+                {formatPrice(totalPrice)}
+              </Text>
+            </View>
+
+            {errorMessage && (
+              <View style={styles.errorAreaTablet}>
+                <ErrorBanner
+                  message={errorMessage}
+                  onDismiss={() => setErrorMessage(null)}
+                />
+                <View style={styles.recoveryButtonsRow}>
+                  {method === 'ewallet' ? (
+                    <PrimaryButton
+                      title="Generate New QR"
+                      onPress={() => {
+                        setIsLoadingQr(true);
+                        initDigitalPayment();
+                      }}
+                      variant="primary"
+                      style={styles.recoveryBtn}
+                    />
+                  ) : (
+                    <PrimaryButton
+                      title="Retry Verification"
+                      onPress={handleVerifyCashPayment}
+                      variant="primary"
+                      style={styles.recoveryBtn}
+                    />
+                  )}
+                  <PrimaryButton
+                    title="Choose Other Method"
+                    onPress={() => router.back()}
+                    variant="outline"
+                    style={styles.recoveryBtn}
+                  />
+                </View>
+              </View>
+            )}
+
+            {/* Main Interactive Payment Card */}
+            <Card
+              style={{
+                ...styles.simCardTablet,
+                ...(isShortLandscape ? styles.simCardShort : {}),
+              }}
+            >
+              {isVerifying ? (
+                <View style={styles.verifyingContainerTablet}>
+                  <View style={styles.spinnerCircleTablet}>
+                    <ActivityIndicator size="large" color={Colors.primary} />
+                  </View>
+                  <Text style={styles.verifyingTitle}>
+                    Verifying {verifyingChannel} Payment...
+                  </Text>
+                  <Text style={styles.verifyingSubtitle}>
+                    Validating authentication token and confirming receipt of funds with the kiosk.
+                  </Text>
+                  <View style={styles.pulseBar}>
+                    <View style={styles.pulseInner} />
+                  </View>
+                </View>
+              ) : method === 'ewallet' ? (
+                isTabletLandscape ? (
+                  /* Landscape 2-Column E-Wallet Layout */
+                  <View style={styles.ewalletLandscapeRow}>
+                    <View style={styles.ewalletQrCol}>
+                      {isLoadingQr ? (
+                        <View style={styles.qrLoadingBoxTablet}>
+                          <ActivityIndicator size="large" color={Colors.primary} />
+                          <Text style={styles.qrLoadingText}>Generating Kiosk QR Code...</Text>
+                        </View>
+                      ) : digitalDetails ? (
+                        <>
+                          <View style={[styles.qrBoxTablet, isShortLandscape && styles.qrBoxShort]}>
+                            <QRCode
+                              value={
+                                digitalDetails.qrPayload ||
+                                digitalDetails.checkoutUrl ||
+                                'https://xendit.co'
+                              }
+                              size={tabletQrSize}
+                              color="#0F172A"
+                              backgroundColor="#FFFFFF"
+                            />
+                          </View>
+                          <View style={styles.metaRowTablet}>
+                            <View style={styles.metaItem}>
+                              <Text style={styles.metaLabel}>Ref No.</Text>
+                              <Text style={styles.metaValue}>{digitalDetails.referenceNumber}</Text>
+                            </View>
+                            <View style={styles.metaDivider} />
+                            <View style={styles.metaItem}>
+                              <Text style={styles.metaLabel}>Expires In</Text>
+                              <Text
+                                style={[
+                                  styles.metaValue,
+                                  countdownSeconds < 60 && styles.metaValueUrgent,
+                                ]}
+                              >
+                                {formatCountdown(countdownSeconds)}
+                              </Text>
+                            </View>
+                          </View>
+                        </>
+                      ) : null}
+                    </View>
+
+                    <View style={styles.ewalletActionsCol}>
+                      <View style={styles.sandboxBadgeTablet}>
+                        <Ionicons name="shield-checkmark-outline" size={14} color="#0284C7" />
+                        <Text style={styles.sandboxBadgeText}>KIOSK SECURE PAYMENT MODE</Text>
+                      </View>
+
+                      <Text style={styles.simSectionTitleLeft}>Scan Dynamic QR Ph</Text>
+                      <Text style={styles.qrHintLeft}>
+                        Accepts GCash, Maya, ShopeePay, GrabPay, and QR Ph banking apps
+                      </Text>
+
+                      <View style={styles.liveStatusRowLeft}>
+                        <ActivityIndicator size="small" color={Colors.primary} />
+                        <Text style={styles.liveStatusText}>
+                          Awaiting scan from mobile wallet...
+                        </Text>
+                      </View>
+
+                      <View style={styles.sandboxActionsTablet}>
+                        {digitalDetails?.checkoutUrl && (
+                          <TouchableOpacity
+                            style={[
+                              styles.openCheckoutBtn,
+                              isShortLandscape && styles.openCheckoutBtnShort,
+                            ]}
+                            onPress={() => {
+                              if (digitalDetails.checkoutUrl) {
+                                Linking.openURL(digitalDetails.checkoutUrl);
+                              }
+                            }}
+                            activeOpacity={0.82}
+                          >
+                            <Ionicons name="open-outline" size={18} color="#FFFFFF" />
+                            <Text style={styles.openCheckoutBtnTextTablet}>
+                              Open Xendit Test Checkout (GCash / Maya)
+                            </Text>
+                          </TouchableOpacity>
+                        )}
+
+                        <PrimaryButton
+                          title="Simulate Customer QR Scan & Pay"
+                          onPress={() => handleSimulateInstantPay('QR Ph')}
+                          variant="outline"
+                          style={styles.fullWidthBtn}
+                        />
+
+                        {!isShortLandscape && (
+                          <Text style={styles.sandboxNoteLeft}>
+                            Tap above to open Xendit’s hosted checkout or simulate instant QR confirmation.
+                          </Text>
+                        )}
+                      </View>
+                    </View>
+                  </View>
+                ) : (
+                  /* Portrait Balanced E-Wallet Layout */
+                  <View style={styles.ewalletPortraitCol}>
+                    <View style={styles.ewalletPortraitHeader}>
+                      <View style={styles.sandboxBadgeTablet}>
+                        <Ionicons name="shield-checkmark-outline" size={14} color="#0284C7" />
+                        <Text style={styles.sandboxBadgeText}>KIOSK SECURE PAYMENT MODE</Text>
+                      </View>
+                      <Text style={styles.simSectionTitle}>Scan Dynamic QR Ph</Text>
+                      <Text style={styles.qrHintPortrait}>
+                        Accepts GCash, Maya, ShopeePay, GrabPay, and QR Ph banking apps
+                      </Text>
+                    </View>
+
+                    {isLoadingQr ? (
+                      <View style={styles.qrLoadingBoxTablet}>
+                        <ActivityIndicator size="large" color={Colors.primary} />
+                        <Text style={styles.qrLoadingText}>Generating Kiosk QR Code...</Text>
+                      </View>
+                    ) : digitalDetails ? (
+                      <View style={styles.ewalletPortraitQrArea}>
+                        <View style={styles.qrBoxTablet}>
+                          <QRCode
+                            value={
+                              digitalDetails.qrPayload ||
+                              digitalDetails.checkoutUrl ||
+                              'https://xendit.co'
+                            }
+                            size={tabletQrSize}
+                            color="#0F172A"
+                            backgroundColor="#FFFFFF"
+                          />
+                        </View>
+                        <View style={styles.metaRowTablet}>
+                          <View style={styles.metaItem}>
+                            <Text style={styles.metaLabel}>Ref No.</Text>
+                            <Text style={styles.metaValue}>{digitalDetails.referenceNumber}</Text>
+                          </View>
+                          <View style={styles.metaDivider} />
+                          <View style={styles.metaItem}>
+                            <Text style={styles.metaLabel}>Expires In</Text>
+                            <Text
+                              style={[
+                                styles.metaValue,
+                                countdownSeconds < 60 && styles.metaValueUrgent,
+                              ]}
+                            >
+                              {formatCountdown(countdownSeconds)}
+                            </Text>
+                          </View>
+                        </View>
+                      </View>
+                    ) : null}
+
+                    <View style={styles.liveStatusRowCompact}>
+                      <ActivityIndicator size="small" color={Colors.primary} />
+                      <Text style={styles.liveStatusText}>
+                        Awaiting scan from mobile wallet...
+                      </Text>
+                    </View>
+
+                    <View style={styles.sandboxActionsTablet}>
+                      {digitalDetails?.checkoutUrl && (
+                        <TouchableOpacity
+                          style={styles.openCheckoutBtn}
+                          onPress={() => {
+                            if (digitalDetails.checkoutUrl) {
+                              Linking.openURL(digitalDetails.checkoutUrl);
+                            }
+                          }}
+                          activeOpacity={0.82}
+                        >
+                          <Ionicons name="open-outline" size={18} color="#FFFFFF" />
+                          <Text style={styles.openCheckoutBtnTextTablet}>
+                            Open Xendit Test Checkout (GCash / Maya)
+                          </Text>
+                        </TouchableOpacity>
+                      )}
+
+                      <PrimaryButton
+                        title="Simulate Customer QR Scan & Pay"
+                        onPress={() => handleSimulateInstantPay('QR Ph')}
+                        variant="outline"
+                        style={styles.fullWidthBtn}
+                      />
+
+                      <Text style={styles.sandboxNote}>
+                        Tap above to open Xendit’s hosted checkout or simulate instant QR confirmation.
+                      </Text>
+                    </View>
+                  </View>
+                )
+              ) : isTabletLandscape ? (
+                /* Landscape 2-Column Coin Slot Layout */
+                <View style={styles.coinsLandscapeRow}>
+                  <View style={styles.coinsTallyCol}>
+                    <Text style={styles.simSectionTitle}>Coin Slot Feeder</Text>
+                    <View style={styles.cashTallyTablet}>
+                      <Text style={styles.tallyLabel}>Coins Inserted</Text>
+                      <Text style={styles.tallyValue}>{formatPrice(cashInserted)}</Text>
+                      <Text style={styles.tallySub}>
+                        {remainingCash > 0
+                          ? `Insert ${formatPrice(remainingCash)} more to activate machine`
+                          : 'Amount received! Verifying...'}
+                      </Text>
+                    </View>
+                  </View>
+
+                  <View style={styles.coinsControlsCol}>
+                    <Text style={styles.insertPromptTablet}>
+                      Tap below to simulate inserting coins:
+                    </Text>
+                    <View style={styles.denomGridLandscape}>
+                      {[1, 5, 10, 20].map((coin) => (
+                        <TouchableOpacity
+                          key={coin}
+                          style={styles.denomBtnLandscape}
+                          onPress={() => handleInsertCash(coin)}
+                          activeOpacity={0.8}
+                        >
+                          <Text style={styles.denomText}>+ ₱{coin} Coin</Text>
+                        </TouchableOpacity>
+                      ))}
+                    </View>
+                    <TouchableOpacity
+                      style={styles.exactBtnTablet}
+                      onPress={() => handleInsertCash(totalPrice)}
+                      activeOpacity={0.8}
+                    >
+                      <Text style={styles.exactBtnText}>
+                        Insert Exact Total ({formatPrice(totalPrice)})
+                      </Text>
+                    </TouchableOpacity>
+                  </View>
+                </View>
+              ) : (
+                /* Portrait Balanced Coin Slot Layout */
+                <View style={styles.coinsPortraitCol}>
+                  <Text style={styles.simSectionTitle}>Coin Slot Feeder</Text>
+
+                  <View style={styles.cashTallyTablet}>
+                    <Text style={styles.tallyLabel}>Coins Inserted</Text>
+                    <Text style={styles.tallyValue}>{formatPrice(cashInserted)}</Text>
+                    <Text style={styles.tallySub}>
+                      {remainingCash > 0
+                        ? `Insert ${formatPrice(remainingCash)} more to activate machine`
+                        : 'Amount received! Verifying...'}
+                    </Text>
+                  </View>
+
+                  <View style={styles.coinsPortraitActions}>
+                    <Text style={styles.insertPromptTablet}>
+                      Tap below to simulate inserting coins:
+                    </Text>
+                    <View style={styles.denomRow}>
+                      {[1, 5, 10, 20].map((coin) => (
+                        <TouchableOpacity
+                          key={coin}
+                          style={styles.denomBtn}
+                          onPress={() => handleInsertCash(coin)}
+                        >
+                          <Text style={styles.denomText}>+ ₱{coin} Coin</Text>
+                        </TouchableOpacity>
+                      ))}
+                    </View>
+
+                    <TouchableOpacity
+                      style={styles.exactBtnTablet}
+                      onPress={() => handleInsertCash(totalPrice)}
+                    >
+                      <Text style={styles.exactBtnText}>
+                        Insert Exact Total ({formatPrice(totalPrice)})
+                      </Text>
+                    </TouchableOpacity>
+                  </View>
+                </View>
+              )}
+            </Card>
+          </View>
+        </View>
+      </SafeAreaView>
+    );
   }
 
   return (
@@ -561,6 +966,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.md,
     ...Shadows.small,
   },
+  topBarTablet: {
+    paddingHorizontal: 24,
+  },
   topBarInner: {
     width: '100%',
     flexDirection: 'row',
@@ -568,10 +976,18 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: Spacing.md,
   },
+  topBarInnerTablet: {
+    paddingVertical: 10,
+  },
+  topBarInnerShort: {
+    paddingVertical: 6,
+  },
   backButton: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.xs,
+    paddingVertical: 4,
+    paddingHorizontal: 8,
   },
   backButtonText: {
     fontSize: Typography.body,
@@ -588,9 +1004,277 @@ const styles = StyleSheet.create({
   cancelButton: {
     paddingVertical: Spacing.xs,
   },
+  cancelButtonTablet: {
+    paddingVertical: 6,
+    paddingHorizontal: 14,
+    borderRadius: BorderRadius.full,
+    backgroundColor: '#F8FAFC',
+  },
   cancelButtonText: {
     fontSize: Typography.body,
     color: Colors.textMuted,
+  },
+  tabletMainStage: {
+    flex: 1,
+    alignItems: 'center',
+    paddingVertical: 12,
+    overflow: 'hidden',
+  },
+  tabletMainStageShort: {
+    paddingVertical: 6,
+  },
+  tabletContentInner: {
+    flex: 1,
+    width: '100%',
+    gap: 10,
+  },
+  amountBannerTablet: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: '#FFFFFF',
+    paddingVertical: 10,
+    paddingHorizontal: 18,
+    borderRadius: BorderRadius.lg,
+    borderWidth: 1.5,
+    borderColor: '#E2E8F0',
+    ...Shadows.small,
+  },
+  amountBannerShort: {
+    paddingVertical: 7,
+    paddingHorizontal: 14,
+  },
+  amountBannerLeft: {
+    flex: 1,
+    marginRight: 12,
+  },
+  amountNoteTablet: {
+    fontSize: 12,
+    color: Colors.textSecondary,
+    marginTop: 2,
+  },
+  amountValueTablet: {
+    fontSize: 28,
+    fontWeight: Typography.bold,
+    color: Colors.primary,
+  },
+  amountValueShort: {
+    fontSize: 23,
+  },
+  errorAreaTablet: {
+    gap: 6,
+  },
+  simCardTablet: {
+    flex: 1,
+    padding: 20,
+    backgroundColor: '#FFFFFF',
+    borderRadius: BorderRadius.xl,
+    borderWidth: 1.5,
+    borderColor: '#E2E8F0',
+    width: '100%',
+    justifyContent: 'center',
+    ...Shadows.card,
+  },
+  simCardShort: {
+    padding: 14,
+  },
+  verifyingContainerTablet: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
+  },
+  spinnerCircleTablet: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    backgroundColor: 'rgba(2, 132, 199, 0.12)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  ewalletLandscapeRow: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 24,
+  },
+  ewalletQrCol: {
+    flex: 0.9,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  ewalletActionsCol: {
+    flex: 1.1,
+    alignItems: 'flex-start',
+    justifyContent: 'center',
+  },
+  qrBoxTablet: {
+    backgroundColor: '#FFFFFF',
+    padding: 14,
+    borderRadius: BorderRadius.lg,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 2,
+    borderColor: '#E2E8F0',
+    ...Shadows.small,
+  },
+  qrBoxShort: {
+    padding: 10,
+  },
+  qrLoadingBoxTablet: {
+    height: 180,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: Spacing.sm,
+  },
+  metaRowTablet: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#F8FAFC',
+    borderRadius: BorderRadius.md,
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+    marginTop: 8,
+    gap: 14,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+  },
+  sandboxBadgeTablet: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: 'rgba(2, 132, 199, 0.1)',
+    paddingVertical: 4,
+    paddingHorizontal: 12,
+    borderRadius: BorderRadius.full,
+    marginBottom: 6,
+  },
+  simSectionTitleLeft: {
+    fontSize: 20,
+    fontWeight: Typography.bold,
+    color: Colors.textPrimary,
+    marginBottom: 2,
+  },
+  qrHintLeft: {
+    fontSize: 13,
+    color: Colors.textSecondary,
+    lineHeight: 18,
+    marginBottom: 8,
+  },
+  liveStatusRowLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.xs,
+    marginBottom: 10,
+  },
+  liveStatusRowCompact: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.xs,
+  },
+  sandboxActionsTablet: {
+    width: '100%',
+    gap: 8,
+  },
+  openCheckoutBtnShort: {
+    paddingVertical: 10,
+  },
+  openCheckoutBtnTextTablet: {
+    fontSize: 14,
+    fontWeight: Typography.bold,
+    color: '#FFFFFF',
+  },
+  sandboxNoteLeft: {
+    fontSize: 11.5,
+    color: Colors.textMuted,
+    lineHeight: 15,
+  },
+  ewalletPortraitCol: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'space-evenly',
+    width: '100%',
+  },
+  ewalletPortraitHeader: {
+    alignItems: 'center',
+  },
+  qrHintPortrait: {
+    fontSize: 13,
+    color: Colors.textSecondary,
+    textAlign: 'center',
+    maxWidth: 400,
+    marginTop: 2,
+  },
+  ewalletPortraitQrArea: {
+    alignItems: 'center',
+  },
+  coinsLandscapeRow: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 24,
+  },
+  coinsTallyCol: {
+    flex: 0.95,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
+  },
+  coinsControlsCol: {
+    flex: 1.05,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
+  },
+  cashTallyTablet: {
+    alignItems: 'center',
+    backgroundColor: '#F8FAFC',
+    paddingVertical: 16,
+    paddingHorizontal: 18,
+    borderRadius: BorderRadius.lg,
+    width: '100%',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+  },
+  insertPromptTablet: {
+    fontSize: 13,
+    color: Colors.textSecondary,
+  },
+  denomGridLandscape: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    width: '100%',
+    gap: 10,
+  },
+  denomBtnLandscape: {
+    width: '48%',
+    backgroundColor: '#F8FAFC',
+    paddingVertical: 12,
+    borderRadius: BorderRadius.md,
+    borderWidth: 1.5,
+    borderColor: '#E2E8F0',
+    alignItems: 'center',
+  },
+  exactBtnTablet: {
+    width: '100%',
+    paddingVertical: 11,
+    paddingHorizontal: Spacing.lg,
+    borderRadius: BorderRadius.full,
+    backgroundColor: 'rgba(2, 132, 199, 0.12)',
+    alignItems: 'center',
+  },
+  coinsPortraitCol: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'space-evenly',
+    width: '100%',
+    maxWidth: 540,
+    alignSelf: 'center',
+  },
+  coinsPortraitActions: {
+    width: '100%',
+    alignItems: 'center',
+    gap: 12,
   },
   scrollContent: {
     paddingVertical: Spacing.lg,

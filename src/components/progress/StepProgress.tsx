@@ -12,6 +12,7 @@ import { Colors, Typography, Spacing } from '../../constants';
 interface StepProgressProps {
   currentState: MachineState;
   stages: CycleStage[];
+  compact?: boolean;
 }
 
 interface StepItem {
@@ -28,7 +29,7 @@ const STAGE_ICONS: Partial<Record<MachineState, keyof typeof Ionicons.glyphMap>>
   drying: 'thermometer-outline',
 };
 
-export function StepProgress({ currentState, stages }: StepProgressProps) {
+export function StepProgress({ currentState, stages, compact = false }: StepProgressProps) {
   const STEPS: StepItem[] = stages.map((stage) => ({
     key: stage.state,
     label: stage.label,
@@ -45,7 +46,7 @@ export function StepProgress({ currentState, stages }: StepProgressProps) {
   };
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, compact && styles.containerCompact]}>
       {STEPS.map((step, index) => {
         const status = getStepStatus(step.key);
         return (
@@ -54,16 +55,17 @@ export function StepProgress({ currentState, stages }: StepProgressProps) {
             <View
               style={[
                 styles.iconContainer,
+                compact && styles.iconContainerCompact,
                 status === 'active' && styles.iconActive,
                 status === 'completed' && styles.iconCompleted,
               ]}
             >
               {status === 'completed' ? (
-                <Ionicons name="checkmark" size={20} color={Colors.background} />
+                <Ionicons name="checkmark" size={compact ? 17 : 20} color={Colors.background} />
               ) : (
                 <Ionicons
                   name={step.icon}
-                  size={20}
+                  size={compact ? 17 : 20}
                   color={status === 'active' ? Colors.accent : Colors.textMuted}
                 />
               )}
@@ -73,6 +75,7 @@ export function StepProgress({ currentState, stages }: StepProgressProps) {
             <Text
               style={[
                 styles.label,
+                compact && styles.labelCompact,
                 status === 'active' && styles.labelActive,
                 status === 'completed' && styles.labelCompleted,
               ]}
@@ -85,6 +88,7 @@ export function StepProgress({ currentState, stages }: StepProgressProps) {
               <View
                 style={[
                   styles.connector,
+                  compact && styles.connectorCompact,
                   (status === 'completed' || status === 'active') && styles.connectorActive,
                 ]}
               />
@@ -105,6 +109,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.sm,
     width: '100%',
   },
+  containerCompact: {
+    paddingVertical: 6,
+    paddingHorizontal: 4,
+  },
   stepWrapper: {
     flex: 1,
     alignItems: 'center',
@@ -122,6 +130,12 @@ const styles = StyleSheet.create({
     marginBottom: Spacing.xs,
     zIndex: 2,
   },
+  iconContainerCompact: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    marginBottom: 4,
+  },
   iconActive: {
     borderColor: Colors.accent,
     backgroundColor: 'rgba(6, 214, 160, 0.15)',
@@ -135,6 +149,9 @@ const styles = StyleSheet.create({
     color: Colors.textMuted,
     textAlign: 'center',
     fontWeight: Typography.medium,
+  },
+  labelCompact: {
+    fontSize: 11,
   },
   labelActive: {
     color: Colors.accent,
@@ -151,6 +168,9 @@ const styles = StyleSheet.create({
     height: 2,
     backgroundColor: Colors.border,
     zIndex: 1,
+  },
+  connectorCompact: {
+    top: 18,
   },
   connectorActive: {
     backgroundColor: Colors.accent,

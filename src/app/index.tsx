@@ -18,7 +18,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter, useLocalSearchParams } from 'expo-router';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Colors, Spacing, AppConfig, setStoredKioskId } from '../constants';
 import { registerShoecleanOrigin } from '../services/kioskMonitoringService';
 import { cancelOpenOrder, interruptActiveWash } from '../services/openOrderTracker';
@@ -28,9 +28,18 @@ import { WelcomeSlideshow, KixCleenLogo } from '../components/common';
 
 export default function WelcomeScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{ kioskId?: string; kiosk_id?: string }>();
   const deepLinkKioskId = params.kioskId || params.kiosk_id;
-  const { isTablet, isLandscape, contentMaxWidth, horizontalPadding } = useResponsive();
+  const {
+    isTablet,
+    isLandscape,
+    isTabletKiosk,
+    isTabletLandscape,
+    isShortLandscape,
+    contentMaxWidth,
+    horizontalPadding,
+  } = useResponsive();
   const { dispatch } = useOrder();
   const [currentKioskId, setCurrentKioskId] = useState<string>(AppConfig.kioskId);
   const [isConfigModalOpen, setIsConfigModalOpen] = useState<boolean>(false);
@@ -48,7 +57,6 @@ export default function WelcomeScreen() {
 
   // Ensure state is completely fresh for a new transaction whenever landing on Welcome
   useEffect(() => {
-    // Landing here with a confirmed-but-unpaid order means it was interrupted
     cancelOpenOrder();
     interruptActiveWash();
     dispatch({ type: 'RESET_SESSION' });
@@ -77,34 +85,72 @@ export default function WelcomeScreen() {
     router.push('/shoe-type');
   };
 
-  return (
-    <SafeAreaView style={styles.safeArea}>
-      <ScrollView
-        contentContainerStyle={[
-          styles.container,
-          { paddingHorizontal: horizontalPadding },
-          isLandscape && styles.containerLandscape,
-        ]}
-        bounces={false}
-        showsVerticalScrollIndicator={false}
-      >
-        <View style={[styles.contentWrapper, { maxWidth: contentMaxWidth }]}>
-          {/* Brand Logo directly above machine illustration */}
-          <View style={[styles.logoWrapper, isTablet && styles.logoWrapperTablet]}>
-            <KixCleenLogo isTablet={isTablet} />
-          </View>
+  const terminalBottomOffset = Math.max(
+    insets.bottom + 8,
+    Platform.OS === 'web' ? 14 : 10
+  );
 
-          {/* Animated 3-Step Slideshow with Realistic Kiosk Machine Illustration */}
-          <WelcomeSlideshow
-            isTablet={isTablet}
-            onPressGetStarted={handleGetStarted}
-          />
+  return (
+    <SafeAreaView style={styles.safeArea} edges={['top', 'bottom', 'left', 'right']}>
+      {isTabletKiosk ? (
+        <View
+          style={[
+            styles.tabletStage,
+            { paddingHorizontal: horizontalPadding },
+          ]}
+        >
+          <View style={[styles.tabletContentWrapper, { maxWidth: contentMaxWidth }]}>
+            {isTabletLandscape ? (
+              <WelcomeSlideshow
+                isTablet={isTablet}
+                onPressGetStarted={handleGetStarted}
+                headerSlot={
+                  <KixCleenLogo
+                    isTablet
+                    width={isShortLandscape ? 132 : 154}
+                    height={isShortLandscape ? 94 : 114}
+                  />
+                }
+              />
+            ) : (
+              <View style={styles.tabletPortraitStack}>
+                <KixCleenLogo isTablet width={164} height={126} />
+                <WelcomeSlideshow
+                  isTablet={isTablet}
+                  onPressGetStarted={handleGetStarted}
+                />
+              </View>
+            )}
+          </View>
         </View>
-      </ScrollView>
+      ) : (
+        <ScrollView
+          contentContainerStyle={[
+            styles.container,
+            { paddingHorizontal: horizontalPadding },
+            isLandscape && styles.containerLandscape,
+          ]}
+          bounces={false}
+          showsVerticalScrollIndicator={false}
+        >
+          <View style={[styles.contentWrapper, { maxWidth: contentMaxWidth }]}>
+            {/* Brand Logo directly above machine illustration */}
+            <View style={[styles.logoWrapper, isTablet && styles.logoWrapperTablet]}>
+              <KixCleenLogo isTablet={isTablet} />
+            </View>
+
+            {/* Animated 3-Step Slideshow with Realistic Kiosk Machine Illustration */}
+            <WelcomeSlideshow
+              isTablet={isTablet}
+              onPressGetStarted={handleGetStarted}
+            />
+          </View>
+        </ScrollView>
+      )}
 
       {/* Discrete Kiosk Terminal Hardware Label (Lower Left Bottom) */}
       <TouchableOpacity
-        style={styles.terminalLabel}
+        style={[styles.terminalLabel, { bottom: terminalBottomOffset }]}
         onPress={handleOpenConfig}
         activeOpacity={0.6}
         accessibilityLabel={`Kiosk Identifier ${currentKioskId}`}
@@ -165,6 +211,27 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: Colors.surface,
   },
+  tabletStage: {
+    flex: 1,
+    width: '100%',
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+    paddingVertical: Spacing.xs,
+  },
+  tabletContentWrapper: {
+    flex: 1,
+    width: '100%',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  tabletPortraitStack: {
+    flex: 1,
+    width: '100%',
+    alignItems: 'center',
+    justifyContent: 'space-evenly',
+    paddingVertical: Spacing.sm,
+  },
   container: {
     flexGrow: 1,
     paddingVertical: Spacing.sm,
@@ -182,7 +249,6 @@ const styles = StyleSheet.create({
   },
   terminalLabel: {
     position: 'absolute',
-    bottom: Platform.OS === 'web' ? 14 : 10,
     left: 16,
     zIndex: 20,
     paddingVertical: 2,
