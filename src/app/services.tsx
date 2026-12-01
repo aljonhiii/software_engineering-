@@ -32,7 +32,7 @@ import { formatPrice } from '../utils';
 import { CleaningService, ServiceAddon } from '../types';
 import { useResponsive } from '../hooks';
 
-const DRYER_LOCK_HINT = 'Select Disinfectant or Deodorizer first to enable Dryer';
+const DRYER_LOCK_HINT = 'Select Brush Cleaning or Sanitizing first to enable Dryer';
 
 export default function ServicesScreen() {
   const router = useRouter();
@@ -66,7 +66,7 @@ export default function ServicesScreen() {
 
   const handleProceed = () => {
     if (!hasCleaning) {
-      setValidationError('Please select Disinfectant, Deodorizer, or both before proceeding.');
+      setValidationError('Please select Brush Cleaning, Sanitizing & Deodorizing, or both before proceeding.');
       return;
     }
     router.push('/summary');

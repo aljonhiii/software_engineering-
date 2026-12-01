@@ -23,6 +23,8 @@ interface StepItem {
 
 const STAGE_ICONS: Partial<Record<MachineState, keyof typeof Ionicons.glyphMap>> = {
   preparing: 'lock-closed-outline',
+  brushing: 'sparkles-outline',
+  sanitizing: 'shield-checkmark-outline',
   disinfecting: 'shield-checkmark-outline',
   deodorizing: 'leaf-outline',
   clearance: 'pause-circle-outline',

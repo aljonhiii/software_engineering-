@@ -4,8 +4,8 @@
  */
 
 /**
- * Shoe type id. The 4 approved types are 'leather' | 'canvas' | 'mesh' | 'synthetic',
- * but the Web Admin can add more for future hardware upgrades, so any string is allowed.
+ * Shoe type id. The 3 default categories are 'sports' | 'leather' | 'non-leather',
+ * and the Web Admin can add more, so any string is allowed.
  */
 export type ShoeCategoryId = string;
 
@@ -19,12 +19,12 @@ export interface ShoeCategory {
   materialCareNote: string;
   /** Remote URL, /shoes/... path on the web server, or data URI set in the Web Admin */
   imageUrl?: string;
-  /** Bundled image key (leather | canvas | mesh | synthetic) */
+  /** Bundled image key (sports | leather | canvas | mesh | synthetic) */
   imageKey?: string;
 }
 
-/** The two non-mixing liquid lanes of the Shoe Care Station */
-export type ServiceTier = 'disinfectant' | 'deodorizer';
+/** The two main cleaning programs: soft-brush cleaning and combined sanitizing (disinfectant + deodorizer) */
+export type ServiceTier = 'brush' | 'sanitizing';
 
 /** A cleaning service option */
 export interface CleaningService {
@@ -35,8 +35,10 @@ export interface CleaningService {
   durationMinutes: number;
   features: string[];
   icon: string;
-  /** Dedicated pump that sprays this solution */
-  pump: 'S' | 'D';
+  /** Short hardware/treatment subtitle shown on the order summary */
+  cycleMeta: string;
+  /** Hardware lane indicator */
+  pump: 'S' | 'D' | 'SD' | 'brush';
   suitableCategories?: ShoeCategoryId[];
   careNote?: string;
 }

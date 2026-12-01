@@ -85,16 +85,35 @@ export default function ShoeTypeScreen() {
   };
 
   const isTwoCols = shoeTypeColumns >= 2;
+  const isThreeShoeRow = shoeTypes.length === 3;
 
-  // Build balanced rows for zero-scroll tablet viewport grid
+  // Build balanced rows for zero-scroll tablet viewport grid:
+  // - 3 shoe types on Landscape: 1 balanced row of 3 tall vertical cards
+  // - 3 shoe types on Portrait: 3 stacked full-width horizontal cards (zero orphan card!)
+  // - 4+ shoe types: 2-column (or 3-column on landscape) balanced rows
   const tabletRows = useMemo(() => {
-    const cols = isTabletLandscape && shoeTypes.length > 4 ? 3 : 2;
+    const cols =
+      shoeTypes.length === 3
+        ? isTabletLandscape
+          ? 3
+          : 1
+        : isTabletLandscape && shoeTypes.length > 4
+        ? 3
+        : 2;
     const rows: ShoeCategory[][] = [];
     for (let i = 0; i < shoeTypes.length; i += cols) {
       rows.push(shoeTypes.slice(i, i + cols));
     }
     return rows;
   }, [shoeTypes, isTabletLandscape]);
+  const cardLayoutMode: 'landscape' | 'portrait' =
+    shoeTypes.length === 3
+      ? isTabletLandscape
+        ? 'portrait'
+        : 'landscape'
+      : isTabletLandscape
+      ? 'landscape'
+      : 'portrait';
 
   if (isTabletKiosk) {
     return (
@@ -140,7 +159,7 @@ export default function ShoeTypeScreen() {
             <ScreenHeader
               compact
               title="WHAT TYPE OF SHOES DO YOU WANT TO CLEAN?"
-              subtitle="Both shoes hang on hooks while a brushless fine mist treats the inside, with optional warm-air drying"
+              subtitle="Hang both shoes on the bar for soft-brush cleaning, sanitizing mist, and optional warm-air drying"
             />
 
             {errorMessage && (
@@ -163,7 +182,7 @@ export default function ShoeTypeScreen() {
                         isSelected={selectedCategory?.id === category.id}
                         onSelect={handleSelect}
                         basePrice={SHOE_BASE_PRICE}
-                        tabletMode={isTabletLandscape ? 'landscape' : 'portrait'}
+                        tabletMode={cardLayoutMode}
                         compact={
                           isShortLandscape ||
                           isCompactPortrait ||
@@ -240,7 +259,7 @@ export default function ShoeTypeScreen() {
         <View style={[styles.contentContainer, { maxWidth: contentMaxWidth }]}>
           <ScreenHeader
             title="WHAT TYPE OF SHOES DO YOU WANT TO CLEAN?"
-            subtitle="Both shoes hang on hooks while a brushless fine mist treats the inside, with optional warm-air drying"
+            subtitle="Hang both shoes on the bar for soft-brush cleaning, sanitizing mist, and optional warm-air drying"
           />
 
           {errorMessage && (
@@ -250,7 +269,7 @@ export default function ShoeTypeScreen() {
             />
           )}
 
-          {/* Shoe Types Grid (2 x N) */}
+          {/* Shoe Types Grid */}
           <View
             style={[
               styles.grid,
@@ -262,7 +281,7 @@ export default function ShoeTypeScreen() {
                 key={category.id}
                 style={[
                   styles.cardWrapper,
-                  isTwoCols && styles.cardWrapperTwo,
+                  isTwoCols && (isThreeShoeRow ? styles.cardWrapperThree : styles.cardWrapperTwo),
                 ]}
               >
                 <ShoeCategoryCard
@@ -453,6 +472,9 @@ const styles = StyleSheet.create({
   },
   cardWrapperTwo: {
     width: '48%',
+  },
+  cardWrapperThree: {
+    width: '32%',
   },
   bottomBar: {
     position: 'absolute',

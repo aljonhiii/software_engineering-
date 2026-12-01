@@ -28,21 +28,21 @@ export function buildCycleStages(services: CleaningService[], addons: ServiceAdd
   ];
 
   for (const service of sortServicesForCycle(services)) {
-    if (service.id === 'disinfectant') {
+    if (service.id === 'brush') {
       stages.push({
-        state: 'disinfecting',
-        label: 'Disinfecting',
-        detail: 'Blue fine mist · Pump S active',
+        state: 'brushing',
+        label: 'Brush Cleaning',
+        detail: 'Soft vertical rotary bristles active',
         durationSeconds: service.durationMinutes * 60,
-        lane: 'S',
+        lane: 'brush',
       });
-    } else if (service.id === 'deodorizer') {
+    } else if (service.id === 'sanitizing') {
       stages.push({
-        state: 'deodorizing',
-        label: 'Deodorizing',
-        detail: 'Green fine mist · Pump D active',
+        state: 'sanitizing',
+        label: 'Sanitizing',
+        detail: 'Disinfectant & Deodorizer mist active',
         durationSeconds: service.durationMinutes * 60,
-        lane: 'D',
+        lane: 'SD',
       });
     }
   }

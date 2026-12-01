@@ -2,53 +2,44 @@
  * Service definitions, shoe categories, and pricing.
  * Central configuration — single source of truth for all customer offerings.
  *
- * The Shoe Care Station is brushless: shoes hang as a pair on two hooks and are treated
- * with fine mist from two separate lanes (Disinfectant via Pump S, Deodorizer via Pump D),
- * plus an optional warm-air Dryer (DC fan + heating element).
+ * The Shoe Care Station suspends both shoes on the horizontal mounting bar for
+ * soft-brush cleaning, combined Disinfectant & Deodorizer sanitizing mist,
+ * and an optional warm-air Dryer cycle.
  */
 
 import { CleaningService, ServiceAddon, ShoeCategory, ShoeCategoryId } from '../types';
 
-/** Uniform price shown on every shoe type card (the price of one cleaning lane). */
+/** Uniform starting price shown on every footwear card (one cleaning service). */
 export const SHOE_BASE_PRICE = 20;
 
-/** The 4 approved shoe types. Used instantly offline while the backend list loads. */
+/** The 3 footwear types shown instantly offline while the backend catalog loads. */
 export const DEFAULT_SHOE_CATEGORIES: ShoeCategory[] = [
   {
+    id: 'sports',
+    name: 'Sports Footwear',
+    description: 'Running shoes, basketball shoes, athletic trainers',
+    badge: 'Active Mesh Care',
+    icon: 'walk',
+    imageKey: 'sports',
+    materialCareNote: 'Soft-brush cleaning and sanitizing mist keep breathable athletic shoes fresh.',
+  },
+  {
     id: 'leather',
-    name: 'Leather Shoes',
+    name: 'Leather Footwear',
     description: 'Dress shoes, leather sneakers, school shoes',
-    badge: 'Gentle Mist Care',
+    badge: 'Gentle Leather Care',
     icon: 'shield-checkmark',
     imageKey: 'leather',
-    materialCareNote: 'Low-moisture fine mist keeps leather linings fresh without soaking.',
+    materialCareNote: 'Gentle soft bristles and low-moisture sanitizing mist clean leather without soaking.',
   },
   {
-    id: 'canvas',
-    name: 'Canvas Shoes',
-    description: 'Canvas sneakers, casual shoes',
-    badge: 'Breathable Mist Care',
-    icon: 'leaf',
-    imageKey: 'canvas',
-    materialCareNote: 'Breathable canvas takes the mist evenly and dries quickly with warm air.',
-  },
-  {
-    id: 'mesh',
-    name: 'Mesh Shoes',
-    description: 'Running shoes, basketball shoes',
-    badge: 'Airflow Mist Care',
-    icon: 'walk',
-    imageKey: 'mesh',
-    materialCareNote: 'Open mesh lets mist and warm air circulate through the whole shoe.',
-  },
-  {
-    id: 'synthetic',
-    name: 'Synthetic Shoes',
-    description: 'PU leather sneakers, sports shoes',
-    badge: 'Surface Safe Mist',
+    id: 'non-leather',
+    name: 'Non-Leather Footwear',
+    description: 'Canvas, mesh, synthetic, suede, and casual shoes',
+    badge: 'Everyday Fabric Care',
     icon: 'footsteps',
-    imageKey: 'synthetic',
-    materialCareNote: 'Synthetic uppers stay dry outside while the mist treats the inside.',
+    imageKey: 'canvas',
+    materialCareNote: 'Balanced soft-brush and sanitizing mist care tailored for fabric and synthetic shoes.',
   },
 ];
 
@@ -57,33 +48,36 @@ export const SHOE_CATEGORIES = DEFAULT_SHOE_CATEGORIES;
 
 export const CLEANING_SERVICES: CleaningService[] = [
   {
-    id: 'disinfectant',
-    name: 'Disinfectant',
+    id: 'brush',
+    name: 'Brush Cleaning',
     description:
-      'Fine-mist sanitizing spray that targets germs, bacteria and fungi inside the shoe cavity, lining and insoles.',
+      'Motor-driven soft bristles gently scrub shoe uppers, sides, and laces to lift dust and surface dirt.',
     price: 20,
     durationMinutes: 2,
     features: [
-      'Targets germs, bacteria and fungi',
-      'Mists the lining and insoles',
-      'Dedicated Pump S, never mixed',
+      'Soft vertical rotary bristles',
+      'Cleans uppers, sides, and laces',
+      'Gentle on sports, leather, and fabric',
     ],
-    icon: 'shield-checkmark-outline',
-    pump: 'S',
+    icon: 'sparkles-outline',
+    cycleMeta: 'Soft-bristle rotary brush',
+    pump: 'brush',
   },
   {
-    id: 'deodorizer',
-    name: 'Deodorizer',
-    description: 'Fine-mist odor-neutralizing spray that clears sweat and stale smells from inside the shoe.',
+    id: 'sanitizing',
+    name: 'Sanitizing & Deodorizing',
+    description:
+      'Disinfectant and deodorizer combined in one fine-mist treatment to kill germs and remove odor.',
     price: 20,
     durationMinutes: 2,
     features: [
-      'Neutralizes sweat and stale odors',
-      'Leaves the inside smelling fresh',
-      'Dedicated Pump D, never mixed',
+      'Disinfectant targets germs and bacteria',
+      'Deodorizer clears sweat and stale odor',
+      'Both treatments combined in one cycle',
     ],
-    icon: 'leaf-outline',
-    pump: 'D',
+    icon: 'shield-checkmark-outline',
+    cycleMeta: 'Disinfectant & Deodorizer mist',
+    pump: 'SD',
   },
 ];
 
@@ -103,40 +97,40 @@ export const SERVICE_ADDONS: ServiceAddon[] = [
 /** Currency symbol used throughout the app */
 export const CURRENCY_SYMBOL = '₱';
 
-/** Total = every selected cleaning lane (₱20 each) + selected add-ons (Dryer ₱20). */
+/** Total = selected cleaning services (₱20 each) + selected add-ons (Dryer ₱20). */
 export function calculateTotal(services: CleaningService[], addons: ServiceAddon[]): number {
   const servicesPrice = services.reduce((sum, service) => sum + service.price, 0);
   const addonsPrice = addons.reduce((sum, addon) => sum + addon.price, 0);
   return servicesPrice + addonsPrice;
 }
 
-/** Sum of the cleaning lanes only (what the backend calls basePrice). */
+/** Sum of the cleaning services only (what the backend calls basePrice). */
 export function calculateServicesPrice(services: CleaningService[]): number {
   return services.reduce((sum, service) => sum + service.price, 0);
 }
 
-/** "Disinfectant", "Deodorizer" or "Disinfectant + Deodorizer" */
+/** "Brush Cleaning", "Sanitizing & Deodorizing", or both joined with " + " */
 export function describeServices(services: CleaningService[]): string {
   return services.length > 0 ? services.map((s) => s.name).join(' + ') : 'No cleaning selected';
 }
 
-/** Selected services in hardware order (Pump S always runs before Pump D). */
+/** Selected services in hardware order (Brush Cleaning runs before Sanitizing & Deodorizing). */
 export function sortServicesForCycle(services: CleaningService[]): CleaningService[] {
-  const order: Record<string, number> = { disinfectant: 0, deodorizer: 1 };
+  const order: Record<string, number> = { brush: 0, sanitizing: 1 };
   return [...services].sort((a, b) => (order[a.id] ?? 9) - (order[b.id] ?? 9));
 }
 
-/** Total treatment minutes: each lane runs on its own, then the optional dryer. */
+/** Total treatment minutes: each selected stage runs in sequence, then the optional dryer. */
 export function calculateCycleMinutes(services: CleaningService[], addons: ServiceAddon[]): number {
   const lanes = services.reduce((sum, s) => sum + s.durationMinutes, 0);
   const extras = addons.reduce((sum, a) => sum + (a.durationMinutes ?? 0), 0);
   return lanes + extras;
 }
 
-/** Short care note shown for the selected shoe type */
+/** Short care note shown for the selected footwear type */
 export function getCategoryCareHint(categoryId?: ShoeCategoryId): string {
   const match = DEFAULT_SHOE_CATEGORIES.find((c) => c.id === categoryId);
   return match
     ? `${match.name}: ${match.materialCareNote}`
-    : 'Fine mist treats the inside of both shoes while they hang on the hooks.';
+    : 'Soft brushes and sanitizing mist treat both shoes while suspended inside the chamber.';
 }

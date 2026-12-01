@@ -58,9 +58,17 @@ interface PartReading {
  * Simulated wear per heartbeat (about one per second) while a lane runs.
  * A 2-minute lane uses roughly 2% of its tank; actuators wear far more slowly.
  */
-const LANE_WEAR: Record<'S' | 'D' | 'dryer', Partial<Record<HardwarePartKey, number>>> = {
+const LANE_WEAR: Record<'S' | 'D' | 'SD' | 'brush' | 'dryer', Partial<Record<HardwarePartKey, number>>> = {
   S: { disinfectantReservoir: 0.018, disinfectantPump: 0.002, mistNozzles: 0.001 },
   D: { deodorizerReservoir: 0.018, deodorizerPump: 0.002, mistNozzles: 0.001 },
+  SD: {
+    disinfectantReservoir: 0.014,
+    deodorizerReservoir: 0.014,
+    disinfectantPump: 0.002,
+    deodorizerPump: 0.002,
+    mistNozzles: 0.0015,
+  },
+  brush: { relayModule: 0.001, powerSupply: 0.001 },
   dryer: { dcFan: 0.002, heatingElement: 0.003 },
 };
 

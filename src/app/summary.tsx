@@ -171,7 +171,7 @@ export default function OrderSummaryScreen() {
                         </Text>
                         <Text style={styles.itemNameTablet}>{service.name}</Text>
                         <Text style={styles.itemMetaTablet}>
-                          Fine mist via Pump {service.pump} • {formatDuration(service.durationMinutes)}
+                          {service.cycleMeta} • {formatDuration(service.durationMinutes)}
                         </Text>
                       </View>
                       <Text style={styles.itemPriceTablet}>{formatPrice(service.price)}</Text>
@@ -366,7 +366,7 @@ export default function OrderSummaryScreen() {
                       </Text>
                       <Text style={styles.itemName}>{service.name}</Text>
                       <Text style={styles.itemMeta}>
-                        Fine mist via Pump {service.pump} • {formatDuration(service.durationMinutes)}
+                        {service.cycleMeta} • {formatDuration(service.durationMinutes)}
                       </Text>
                     </View>
                     <Text style={styles.itemPrice}>{formatPrice(service.price)}</Text>

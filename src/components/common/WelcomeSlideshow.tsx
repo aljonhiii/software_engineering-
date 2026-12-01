@@ -38,21 +38,21 @@ const SLIDES: SlideData[] = [
     step: 1,
     title: 'Welcome to KixCleen',
     description:
-      'Self-service Shoe Care Station. Brushless fine-mist Disinfectant and Deodorizer treat the inside of both shoes at once.',
+      'Self-service Shoe Care Station with gentle soft-brush cleaning, combined sanitizing and deodorizing mist, and warm-air drying.',
   },
   {
     id: 2,
     step: 2,
     title: 'Simple Steps, Fresher Shoes',
     description:
-      'Pick your shoe type and one or both cleaning mists, then hang your pair on the two hooks inside the clear acrylic chamber.',
+      'Choose your footwear type and cleaning service, then insert both shoes onto the horizontal bar inside the chamber.',
   },
   {
     id: 3,
     step: 3,
     title: 'Touchless & Ready to Wear',
     description:
-      'Pay with coins or scan a QR code (GCash, Maya, QR Ph). When the cycle ends, the door latch unlocks and your pair is ready.',
+      'Pay with coins or scan a QR code (GCash, Maya, QR Ph). When the cycle ends, the door unlocks and your shoes are ready.',
   },
 ];
 

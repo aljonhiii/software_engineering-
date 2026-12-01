@@ -30,23 +30,23 @@ import { sendKioskHeartbeat } from '../services';
 const PREP_STEPS = [
   {
     num: '1',
-    title: 'Open the Acrylic Door',
-    desc: 'Pull the handle to open the transparent acrylic chamber door.',
+    title: 'Open the Chamber Door',
+    desc: 'Pull the handle to open the clear chamber door.',
   },
   {
     num: '2',
-    title: 'Hang Both Shoes on the Hooks',
-    desc: 'Hang each shoe vertically on its hook with the opening facing up, directly under the mist nozzles and warm-air outlets.',
+    title: 'Insert Both Shoes on the Bar',
+    desc: 'Slide both shoes onto the horizontal hanging bar with the soles facing forward and the openings facing inward.',
   },
   {
     num: '3',
     title: 'Tuck In Loose Laces',
-    desc: 'Tuck loose laces inside the shoes so the opening stays clear for the mist and air.',
+    desc: 'Tuck loose laces inside the shoes so they stay clear of the soft brushes and mist.',
   },
   {
     num: '4',
     title: 'Close the Door Firmly',
-    desc: 'Push the door until it clicks. The electronic safety latch locks it for the whole treatment.',
+    desc: 'Push the door until it clicks. The safety latch locks it for the whole cycle.',
   },
 ];
 
@@ -181,7 +181,7 @@ export default function PreparationScreen() {
                         size={20}
                         color={doorChecked ? Colors.primary : Colors.textSecondary}
                       />
-                      <Text style={styles.checkCardText}>Shoes on hooks, door closed</Text>
+                      <Text style={styles.checkCardText}>Shoes on bar, door closed</Text>
                     </TouchableOpacity>
                   </View>
 
@@ -243,7 +243,7 @@ export default function PreparationScreen() {
                       size={22}
                       color={doorChecked ? Colors.primary : Colors.textSecondary}
                     />
-                    <Text style={styles.checkCardText}>Shoes on hooks, door closed</Text>
+                    <Text style={styles.checkCardText}>Shoes on bar, door closed</Text>
                   </TouchableOpacity>
                 </View>
 
@@ -284,59 +284,20 @@ export default function PreparationScreen() {
 
           {/* Illustrated Steps Card */}
           <Card style={styles.stepsCard}>
-            <View style={styles.stepItem}>
-              <View style={styles.stepNumberBadge}>
-                <Text style={styles.stepNumberText}>1</Text>
-              </View>
-              <View style={styles.stepContent}>
-                <Text style={styles.stepTitle}>Open the Acrylic Door</Text>
-                <Text style={styles.stepDesc}>
-                  Pull the handle to open the transparent acrylic chamber door.
-                </Text>
-              </View>
-            </View>
-
-            <View style={styles.stepDivider} />
-
-            <View style={styles.stepItem}>
-              <View style={styles.stepNumberBadge}>
-                <Text style={styles.stepNumberText}>2</Text>
-              </View>
-              <View style={styles.stepContent}>
-                <Text style={styles.stepTitle}>Hang Both Shoes on the Hooks</Text>
-                <Text style={styles.stepDesc}>
-                  Hang each shoe vertically on its hook with the opening facing up, directly under the mist nozzles and warm-air outlets.
-                </Text>
-              </View>
-            </View>
-
-            <View style={styles.stepDivider} />
-
-            <View style={styles.stepItem}>
-              <View style={styles.stepNumberBadge}>
-                <Text style={styles.stepNumberText}>3</Text>
-              </View>
-              <View style={styles.stepContent}>
-                <Text style={styles.stepTitle}>Tuck In Loose Laces</Text>
-                <Text style={styles.stepDesc}>
-                  Tuck loose laces inside the shoes so the opening stays clear for the mist and air.
-                </Text>
-              </View>
-            </View>
-
-            <View style={styles.stepDivider} />
-
-            <View style={styles.stepItem}>
-              <View style={styles.stepNumberBadge}>
-                <Text style={styles.stepNumberText}>4</Text>
-              </View>
-              <View style={styles.stepContent}>
-                <Text style={styles.stepTitle}>Close the Door Firmly</Text>
-                <Text style={styles.stepDesc}>
-                  Push the door until it clicks. The electronic safety latch locks it for the whole treatment.
-                </Text>
-              </View>
-            </View>
+            {PREP_STEPS.map((step, idx) => (
+              <React.Fragment key={step.num}>
+                {idx > 0 && <View style={styles.stepDivider} />}
+                <View style={styles.stepItem}>
+                  <View style={styles.stepNumberBadge}>
+                    <Text style={styles.stepNumberText}>{step.num}</Text>
+                  </View>
+                  <View style={styles.stepContent}>
+                    <Text style={styles.stepTitle}>{step.title}</Text>
+                    <Text style={styles.stepDesc}>{step.desc}</Text>
+                  </View>
+                </View>
+              </React.Fragment>
+            ))}
           </Card>
 
           {/* Safety Confirmations Checklist */}
@@ -364,7 +325,7 @@ export default function PreparationScreen() {
                 size={22}
                 color={doorChecked ? Colors.primary : Colors.textSecondary}
               />
-              <Text style={styles.checkCardText}>Shoes on hooks, door closed</Text>
+              <Text style={styles.checkCardText}>Shoes on bar, door closed</Text>
             </TouchableOpacity>
           </View>
 

@@ -393,9 +393,11 @@ export function CleatsIllustration({ size = 120 }: ShoeProps) {
   );
 }
 
-/** Bundled cutouts for the 4 approved shoe types (works fully offline). */
+/** Bundled cutouts for footwear categories (works fully offline). */
 const REAL_SHOE_IMAGES: Record<string, number> = {
+  sports: require('../../assets/shoes/sports.png'),
   leather: require('../../assets/shoes/leather.png'),
+  'non-leather': require('../../assets/shoes/canvas.png'),
   canvas: require('../../assets/shoes/canvas.png'),
   mesh: require('../../assets/shoes/mesh.png'),
   synthetic: require('../../assets/shoes/synthetic.png'),

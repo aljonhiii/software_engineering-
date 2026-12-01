@@ -5,12 +5,15 @@
 
 /**
  * Machine operational states, in hardware order:
- * preparing (door locked, ESP32 self-check) → disinfecting (Pump S) → deodorizing (Pump D)
- * → clearance (spray fully stopped) → drying (fan + heater) → completed (door unlocked).
+ * preparing (door locked, sensor check) → brushing (soft vertical rollers) →
+ * sanitizing (combined Disinfectant + Deodorizer fine mist) →
+ * clearance (mist stopped) → drying (fan + heater) → completed (door unlocked).
  */
 export type MachineState =
   | 'idle'
   | 'preparing'
+  | 'brushing'
+  | 'sanitizing'
   | 'disinfecting'
   | 'deodorizing'
   | 'clearance'
@@ -19,7 +22,7 @@ export type MachineState =
   | 'error';
 
 /** Which hardware lane is running (drives reservoir consumption in telemetry) */
-export type ActiveLane = 'S' | 'D' | 'dryer' | null;
+export type ActiveLane = 'S' | 'D' | 'SD' | 'brush' | 'dryer' | null;
 
 /** One stage of a cleaning cycle built from the customer's selections */
 export interface CycleStage {
@@ -36,7 +39,7 @@ export interface MachineStatus {
   progressPercent: number;
   currentStep: string;
   estimatedTimeRemaining: number; // seconds
-  /** Hardware detail for the current stage, e.g. "Pump S active" */
+  /** Hardware detail for the current stage */
   stageDetail?: string;
   activeLane?: ActiveLane;
   errorMessage?: string;
