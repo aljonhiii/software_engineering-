@@ -58,9 +58,17 @@ interface PartReading {
  * Simulated wear per heartbeat (about one per second) while a lane runs.
  * A 2-minute lane uses roughly 2% of its tank; actuators wear far more slowly.
  */
-const LANE_WEAR: Record<'S' | 'D' | 'dryer', Partial<Record<HardwarePartKey, number>>> = {
+const LANE_WEAR: Record<'S' | 'D' | 'SD' | 'brush' | 'dryer', Partial<Record<HardwarePartKey, number>>> = {
   S: { disinfectantReservoir: 0.018, disinfectantPump: 0.002, mistNozzles: 0.001 },
   D: { deodorizerReservoir: 0.018, deodorizerPump: 0.002, mistNozzles: 0.001 },
+  SD: {
+    disinfectantReservoir: 0.014,
+    deodorizerReservoir: 0.014,
+    disinfectantPump: 0.002,
+    deodorizerPump: 0.002,
+    mistNozzles: 0.0015,
+  },
+  brush: { relayModule: 0.001, powerSupply: 0.001 },
   dryer: { dcFan: 0.002, heatingElement: 0.003 },
 };
 
@@ -156,60 +164,17 @@ export async function reportKioskOrderCancelled(
   params: Omit<RecordTransactionParams, 'transactionId' | 'channel'>
 ): Promise<boolean> {
   try {
-<<<<<<< Updated upstream
-    const basePrice = params.service?.price || 0;
-    const addonsList = (params.addons || []).map((a) => ({
-      id: a.id,
-      name: a.name,
-      price: a.price,
-    }));
-    const addonsPrice = addonsList.reduce((sum, a) => sum + a.price, 0);
-
-    const payload = {
-      orderId: params.orderId,
-      kioskId: AppConfig.kioskId,
-      shoeType: params.shoeCategory?.name || 'Other Shoes',
-      serviceTier: params.service?.id || 'sanitation',
-      serviceName: params.service?.name || 'Sanitation',
-      addons: addonsList,
-      basePrice,
-      addonsPrice,
-      totalAmount: params.totalPrice,
-=======
     const payload = {
       ...buildOrderPayload(params),
->>>>>>> Stashed changes
       paymentMethod: params.paymentMethod || 'none',
       paymentStatus: 'cancelled',
       paymentRef: null,
       cleaningStatus: 'cancelled',
     };
-<<<<<<< Updated upstream
-
-    console.log(`[MonitoringService] Reporting cancelled order #${params.orderId}`);
-
-    const response = await fetch(`${AppConfig.apiBaseUrl}/transactions`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(payload),
-    });
-
-    if (!response.ok) {
-      const errText = await response.text();
-      console.warn('[MonitoringService] Backend rejected cancelled order:', errText);
-      return false;
-    }
-
-    console.log(`✅ [MonitoringService] Cancelled order #${params.orderId} reported to monitoring backend`);
-    return true;
-=======
     console.log(`[MonitoringService] Reporting cancelled order #${params.orderId}`);
     const ok = await postTransaction(payload, 'cancelled order');
     if (ok) console.log(`✅ [MonitoringService] Cancelled order #${params.orderId} reported`);
     return ok;
->>>>>>> Stashed changes
   } catch (err: any) {
     console.warn('[MonitoringService] Network error reporting cancelled order:', err.message);
     return false;
@@ -311,13 +276,7 @@ export async function registerShoecleanOrigin(): Promise<void> {
     try {
       await fetch(`${AppConfig.apiBaseUrl}/launcher/register`, {
         method: 'POST',
-<<<<<<< Updated upstream
-        headers: {
-          'Content-Type': 'application/json',
-        },
-=======
         headers: { 'Content-Type': 'application/json' },
->>>>>>> Stashed changes
         body: JSON.stringify({
           origin: window.location.origin,
           kioskId: AppConfig.kioskId,

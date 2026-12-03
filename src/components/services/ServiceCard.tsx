@@ -1,6 +1,7 @@
 /**
  * ServiceCard component for a cleaning lane (Disinfectant or Deodorizer).
  * Multi-select: customers can tick one or both cards.
+ * Supports optional `compact` / `dense` scaling for zero-scroll tablet kiosks.
  */
 
 import React from 'react';
@@ -14,13 +15,23 @@ interface ServiceCardProps {
   service: CleaningService;
   isSelected: boolean;
   onSelect: (service: CleaningService) => void;
+  compact?: boolean;
+  dense?: boolean;
 }
 
-export function ServiceCard({ service, isSelected, onSelect }: ServiceCardProps) {
+export function ServiceCard({
+  service,
+  isSelected,
+  onSelect,
+  compact = false,
+  dense = false,
+}: ServiceCardProps) {
   return (
     <TouchableOpacity
       style={[
         styles.container,
+        compact && styles.containerCompact,
+        dense && styles.containerDense,
         isSelected && styles.containerSelected,
       ]}
       onPress={() => onSelect(service)}
@@ -30,9 +41,11 @@ export function ServiceCard({ service, isSelected, onSelect }: ServiceCardProps)
       accessibilityLabel={`${service.name}, ${formatPrice(service.price)}`}
     >
       <View>
-        {/* Top Row: Service Name, Duration & Radio */}
-        <View style={styles.header}>
-          <Text style={styles.title}>{service.name}</Text>
+        {/* Top Row: Service Name, Duration & Checkbox */}
+        <View style={[styles.header, compact && styles.headerCompact]}>
+          <Text style={[styles.title, compact && styles.titleCompact, dense && styles.titleDense]}>
+            {service.name}
+          </Text>
           <View style={styles.badgeRow}>
             <View style={[styles.durationBadge, isSelected && styles.durationBadgeSelected]}>
               <Text style={[styles.durationText, isSelected && styles.durationTextSelected]}>
@@ -45,24 +58,52 @@ export function ServiceCard({ service, isSelected, onSelect }: ServiceCardProps)
           </View>
         </View>
 
-        {/* Plain, readable description (never truncated) */}
-        <Text style={styles.description}>{service.description}</Text>
+        {/* Plain, readable description */}
+        <Text
+          style={[
+            styles.description,
+            compact && styles.descriptionCompact,
+            dense && styles.descriptionDense,
+          ]}
+        >
+          {service.description}
+        </Text>
 
         {/* Concise Feature List */}
-        <View style={styles.featureList}>
+        <View
+          style={[
+            styles.featureList,
+            compact && styles.featureListCompact,
+            dense && styles.featureListDense,
+          ]}
+        >
           {service.features.map((feature, index) => (
             <View key={index} style={styles.featureItem}>
               <View style={[styles.bulletDot, isSelected && styles.bulletDotSelected]} />
-              <Text style={styles.featureText}>{feature}</Text>
+              <Text
+                style={[
+                  styles.featureText,
+                  compact && styles.featureTextCompact,
+                  dense && styles.featureTextDense,
+                ]}
+              >
+                {feature}
+              </Text>
             </View>
           ))}
         </View>
       </View>
 
       {/* Price Footer */}
-      <View style={styles.footer}>
+      <View style={[styles.footer, compact && styles.footerCompact]}>
         <Text style={styles.priceLabel}>Price</Text>
-        <Text style={[styles.priceValue, isSelected && styles.priceValueSelected]}>
+        <Text
+          style={[
+            styles.priceValue,
+            compact && styles.priceValueCompact,
+            isSelected && styles.priceValueSelected,
+          ]}
+        >
           {formatPrice(service.price)}
         </Text>
       </View>
@@ -82,6 +123,14 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     ...Shadows.card,
   },
+  containerCompact: {
+    minHeight: 0,
+    padding: 15,
+  },
+  containerDense: {
+    minHeight: 0,
+    padding: 11,
+  },
   containerSelected: {
     borderColor: Colors.primary,
     backgroundColor: '#FFFFFF',
@@ -93,11 +142,20 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: Spacing.xs,
   },
+  headerCompact: {
+    marginBottom: 4,
+  },
   title: {
     fontSize: 20,
     fontWeight: Typography.bold,
     color: Colors.textPrimary,
     letterSpacing: -0.2,
+  },
+  titleCompact: {
+    fontSize: 18,
+  },
+  titleDense: {
+    fontSize: 16.5,
   },
   badgeRow: {
     flexDirection: 'row',
@@ -135,21 +193,33 @@ const styles = StyleSheet.create({
     borderColor: Colors.primary,
     backgroundColor: Colors.primary,
   },
-  radioInner: {
-    width: 12,
-    height: 12,
-    borderRadius: 6,
-    backgroundColor: Colors.primary,
-  },
   description: {
     fontSize: 14,
     color: '#475569',
     marginTop: 4,
     lineHeight: 20,
   },
+  descriptionCompact: {
+    fontSize: 13,
+    marginTop: 2,
+    lineHeight: 18,
+  },
+  descriptionDense: {
+    fontSize: 12,
+    marginTop: 1,
+    lineHeight: 16,
+  },
   featureList: {
     marginVertical: Spacing.md,
     gap: 8,
+  },
+  featureListCompact: {
+    marginVertical: 8,
+    gap: 5,
+  },
+  featureListDense: {
+    marginVertical: 5,
+    gap: 3,
   },
   featureItem: {
     flexDirection: 'row',
@@ -172,6 +242,14 @@ const styles = StyleSheet.create({
     fontWeight: Typography.regular,
     lineHeight: 18,
   },
+  featureTextCompact: {
+    fontSize: 12.5,
+    lineHeight: 17,
+  },
+  featureTextDense: {
+    fontSize: 11.5,
+    lineHeight: 15,
+  },
   footer: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -180,6 +258,10 @@ const styles = StyleSheet.create({
     borderTopColor: '#F1F5F9',
     paddingTop: Spacing.sm,
     marginTop: Spacing.xs,
+  },
+  footerCompact: {
+    paddingTop: 6,
+    marginTop: 2,
   },
   priceLabel: {
     fontSize: 12,
@@ -192,6 +274,9 @@ const styles = StyleSheet.create({
     fontSize: 22,
     fontWeight: Typography.bold,
     color: Colors.textPrimary,
+  },
+  priceValueCompact: {
+    fontSize: 19,
   },
   priceValueSelected: {
     color: Colors.primary,

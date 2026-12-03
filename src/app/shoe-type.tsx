@@ -4,7 +4,7 @@
  * with an instant offline fallback to the 4 approved types, shown in a 2-column grid.
  */
 
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import {
   View,
   Text,
@@ -33,6 +33,10 @@ import { useResponsive } from '../hooks';
 export default function ShoeTypeScreen() {
   const router = useRouter();
   const {
+    isTabletKiosk,
+    isTabletLandscape,
+    isShortLandscape,
+    isCompactPortrait,
     contentMaxWidth,
     horizontalPadding,
     shoeTypeColumns,
@@ -52,7 +56,6 @@ export default function ShoeTypeScreen() {
       fetchShoeTypes().then((list) => {
         if (!active) return;
         setShoeTypes(list);
-        // Drop a selection whose shoe type was disabled in the meantime.
         setSelectedCategory((current) =>
           current && !list.some((c) => c.id === current.id) ? null : current
         );
@@ -82,6 +85,140 @@ export default function ShoeTypeScreen() {
   };
 
   const isTwoCols = shoeTypeColumns >= 2;
+  const isThreeShoeRow = shoeTypes.length === 3;
+
+  // Build balanced rows for zero-scroll tablet viewport grid:
+  // - 3 shoe types on Landscape: 1 balanced row of 3 tall vertical cards
+  // - 3 shoe types on Portrait: 3 stacked full-width horizontal cards (zero orphan card!)
+  // - 4+ shoe types: 2-column (or 3-column on landscape) balanced rows
+  const tabletRows = useMemo(() => {
+    const cols =
+      shoeTypes.length === 3
+        ? isTabletLandscape
+          ? 3
+          : 1
+        : isTabletLandscape && shoeTypes.length > 4
+        ? 3
+        : 2;
+    const rows: ShoeCategory[][] = [];
+    for (let i = 0; i < shoeTypes.length; i += cols) {
+      rows.push(shoeTypes.slice(i, i + cols));
+    }
+    return rows;
+  }, [shoeTypes, isTabletLandscape]);
+  const cardLayoutMode: 'landscape' | 'portrait' =
+    shoeTypes.length === 3
+      ? isTabletLandscape
+        ? 'portrait'
+        : 'landscape'
+      : isTabletLandscape
+      ? 'landscape'
+      : 'portrait';
+
+  if (isTabletKiosk) {
+    return (
+      <SafeAreaView style={styles.safeArea} edges={['top', 'bottom', 'left', 'right']}>
+        {/* Docked Top Header Navigation */}
+        <View style={[styles.topBar, styles.topBarTablet]}>
+          <View
+            style={[
+              styles.topBarInner,
+              isShortLandscape ? styles.topBarInnerShort : styles.topBarInnerTablet,
+              { maxWidth: contentMaxWidth },
+            ]}
+          >
+            <TouchableOpacity style={styles.backButton} onPress={handleBack} activeOpacity={0.7}>
+              <Ionicons name="arrow-back" size={20} color={Colors.textPrimary} />
+              <Text style={styles.backButtonText}>Back</Text>
+            </TouchableOpacity>
+
+            <View style={styles.headerTitleWrap}>
+              <Text style={styles.headerTitleTablet}>Select Shoe Type</Text>
+              <Text style={styles.stepIndicator}>Step 2 of 10</Text>
+            </View>
+
+            <TouchableOpacity
+              style={styles.cancelButtonTablet}
+              onPress={() => router.replace('/')}
+              activeOpacity={0.7}
+            >
+              <Text style={styles.cancelButtonText}>Cancel</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+
+        {/* Zero-Scroll Flex Stage */}
+        <View
+          style={[
+            styles.tabletMainStage,
+            { paddingHorizontal: horizontalPadding },
+            isShortLandscape && styles.tabletMainStageShort,
+          ]}
+        >
+          <View style={[styles.tabletContentInner, { maxWidth: contentMaxWidth }]}>
+            <ScreenHeader
+              compact
+              title="WHAT TYPE OF SHOES DO YOU WANT TO CLEAN?"
+              subtitle="Hang both shoes on the bar for soft-brush cleaning, sanitizing mist, and optional warm-air drying"
+            />
+
+            {errorMessage && (
+              <ErrorBanner
+                message={errorMessage}
+                onDismiss={() => setErrorMessage(null)}
+              />
+            )}
+
+            <View style={[styles.tabletGrid, isShortLandscape && styles.tabletGridShort]}>
+              {tabletRows.map((row, rowIdx) => (
+                <View
+                  key={rowIdx}
+                  style={[styles.tabletGridRow, isShortLandscape && styles.tabletGridRowShort]}
+                >
+                  {row.map((category) => (
+                    <View key={category.id} style={styles.tabletGridCell}>
+                      <ShoeCategoryCard
+                        category={category}
+                        isSelected={selectedCategory?.id === category.id}
+                        onSelect={handleSelect}
+                        basePrice={SHOE_BASE_PRICE}
+                        tabletMode={cardLayoutMode}
+                        compact={
+                          isShortLandscape ||
+                          isCompactPortrait ||
+                          shoeTypes.length > 4
+                        }
+                      />
+                    </View>
+                  ))}
+                </View>
+              ))}
+            </View>
+          </View>
+        </View>
+
+        {/* Docked Bottom Action Bar (never overlaps cards or Android nav bar) */}
+        <View style={[styles.bottomBarDocked, isShortLandscape && styles.bottomBarDockedShort]}>
+          <View style={[styles.bottomBarInner, { maxWidth: contentMaxWidth }]}>
+            <View style={styles.selectedInfo}>
+              <Text style={styles.selectedLabel}>Selected Category</Text>
+              <Text style={styles.selectedName} numberOfLines={1}>
+                {selectedCategory ? selectedCategory.name : 'Choose a shoe type above'}
+              </Text>
+            </View>
+
+            <PrimaryButton
+              title="Continue to Services"
+              onPress={handleContinue}
+              disabled={!selectedCategory}
+              size="large"
+              style={styles.continueButtonTablet}
+            />
+          </View>
+        </View>
+      </SafeAreaView>
+    );
+  }
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -122,7 +259,7 @@ export default function ShoeTypeScreen() {
         <View style={[styles.contentContainer, { maxWidth: contentMaxWidth }]}>
           <ScreenHeader
             title="WHAT TYPE OF SHOES DO YOU WANT TO CLEAN?"
-            subtitle="Both shoes hang on hooks while a brushless fine mist treats the inside, with optional warm-air drying"
+            subtitle="Hang both shoes on the bar for soft-brush cleaning, sanitizing mist, and optional warm-air drying"
           />
 
           {errorMessage && (
@@ -132,7 +269,7 @@ export default function ShoeTypeScreen() {
             />
           )}
 
-          {/* Shoe Types Grid (2 x N) */}
+          {/* Shoe Types Grid */}
           <View
             style={[
               styles.grid,
@@ -144,7 +281,7 @@ export default function ShoeTypeScreen() {
                 key={category.id}
                 style={[
                   styles.cardWrapper,
-                  isTwoCols && styles.cardWrapperTwo,
+                  isTwoCols && (isThreeShoeRow ? styles.cardWrapperThree : styles.cardWrapperTwo),
                 ]}
               >
                 <ShoeCategoryCard
@@ -185,7 +322,7 @@ export default function ShoeTypeScreen() {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: Colors.background, // #F4F6F9
+    backgroundColor: Colors.background,
   },
   topBar: {
     backgroundColor: '#FFFFFF',
@@ -195,12 +332,21 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.md,
     ...Shadows.small,
   },
+  topBarTablet: {
+    paddingHorizontal: 24,
+  },
   topBarInner: {
     width: '100%',
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingVertical: Spacing.md,
+  },
+  topBarInnerTablet: {
+    paddingVertical: 10,
+  },
+  topBarInnerShort: {
+    paddingVertical: 6,
   },
   backButton: {
     flexDirection: 'row',
@@ -222,6 +368,11 @@ const styles = StyleSheet.create({
     fontWeight: Typography.bold,
     color: Colors.textPrimary,
   },
+  headerTitleTablet: {
+    fontSize: 16,
+    fontWeight: Typography.bold,
+    color: Colors.textPrimary,
+  },
   stepIndicator: {
     fontSize: 11,
     color: Colors.primary,
@@ -234,14 +385,70 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     paddingHorizontal: 8,
   },
+  cancelButtonTablet: {
+    paddingVertical: 6,
+    paddingHorizontal: 14,
+    borderRadius: BorderRadius.full,
+    backgroundColor: '#F8FAFC',
+  },
   cancelButtonText: {
     fontSize: 14,
     color: Colors.textMuted,
     fontWeight: Typography.medium,
   },
+  tabletMainStage: {
+    flex: 1,
+    alignItems: 'center',
+    paddingVertical: 10,
+    overflow: 'hidden',
+  },
+  tabletMainStageShort: {
+    paddingVertical: 4,
+  },
+  tabletContentInner: {
+    flex: 1,
+    width: '100%',
+  },
+  tabletGrid: {
+    flex: 1,
+    width: '100%',
+    gap: 12,
+    marginTop: 6,
+  },
+  tabletGridShort: {
+    gap: 8,
+    marginTop: 4,
+  },
+  tabletGridRow: {
+    flex: 1,
+    flexDirection: 'row',
+    gap: 14,
+  },
+  tabletGridRowShort: {
+    gap: 10,
+  },
+  tabletGridCell: {
+    flex: 1,
+  },
+  bottomBarDocked: {
+    backgroundColor: '#FFFFFF',
+    borderTopWidth: 1,
+    borderTopColor: '#E2E8F0',
+    paddingVertical: 12,
+    paddingHorizontal: 24,
+    alignItems: 'center',
+    ...Shadows.large,
+  },
+  bottomBarDockedShort: {
+    paddingVertical: 8,
+  },
+  continueButtonTablet: {
+    minWidth: 200,
+    borderRadius: BorderRadius.lg,
+  },
   scrollContent: {
     paddingVertical: Spacing.md,
-    paddingBottom: 120, // clearance for bottom action bar
+    paddingBottom: 120,
     alignItems: 'center',
   },
   contentContainer: {
@@ -265,6 +472,9 @@ const styles = StyleSheet.create({
   },
   cardWrapperTwo: {
     width: '48%',
+  },
+  cardWrapperThree: {
+    width: '32%',
   },
   bottomBar: {
     position: 'absolute',

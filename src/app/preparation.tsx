@@ -27,9 +27,38 @@ import { PrimaryButton, Card, ScreenHeader } from '../components/common';
 import { useResponsive } from '../hooks';
 import { sendKioskHeartbeat } from '../services';
 
+const PREP_STEPS = [
+  {
+    num: '1',
+    title: 'Open the Chamber Door',
+    desc: 'Pull the handle to open the clear chamber door.',
+  },
+  {
+    num: '2',
+    title: 'Insert Both Shoes on the Bar',
+    desc: 'Slide both shoes onto the horizontal hanging bar with the soles facing forward and the openings facing inward.',
+  },
+  {
+    num: '3',
+    title: 'Tuck In Loose Laces',
+    desc: 'Tuck loose laces inside the shoes so they stay clear of the soft brushes and mist.',
+  },
+  {
+    num: '4',
+    title: 'Close the Door Firmly',
+    desc: 'Push the door until it clicks. The safety latch locks it for the whole cycle.',
+  },
+];
+
 export default function PreparationScreen() {
   const router = useRouter();
-  const { contentMaxWidth, horizontalPadding } = useResponsive();
+  const {
+    isTabletKiosk,
+    isTabletLandscape,
+    isShortLandscape,
+    contentMaxWidth,
+    horizontalPadding,
+  } = useResponsive();
   const { state } = useOrder();
 
   const [doorChecked, setDoorChecked] = useState(false);
@@ -53,6 +82,191 @@ export default function PreparationScreen() {
     router.replace('/progress');
   };
 
+  if (isTabletKiosk) {
+    return (
+      <SafeAreaView style={styles.safeArea} edges={['top', 'bottom', 'left', 'right']}>
+        <View
+          style={[
+            styles.tabletMainStage,
+            { paddingHorizontal: horizontalPadding },
+            isShortLandscape && styles.tabletMainStageShort,
+          ]}
+        >
+          <View style={[styles.tabletContentInner, { maxWidth: contentMaxWidth }]}>
+            <ScreenHeader
+              compact
+              title="PREPARE YOUR SHOES"
+              subtitle="Follow these simple steps to hang your pair safely inside the Shoe Care Station"
+            />
+
+            {isTabletLandscape ? (
+              /* Landscape: 2 x 2 Step Grid + Docked Bottom Checkboxes & CTA */
+              <>
+                <View style={[styles.landscapeStepsGrid, isShortLandscape && styles.landscapeStepsGridShort]}>
+                  <View style={[styles.landscapeStepsRow, isShortLandscape && styles.landscapeStepsRowShort]}>
+                    {PREP_STEPS.slice(0, 2).map((step) => (
+                      <Card
+                        key={step.num}
+                        style={{
+                          ...styles.landscapeStepCard,
+                          ...(isShortLandscape ? styles.landscapeStepCardShort : {}),
+                        }}
+                      >
+                        <View style={styles.stepItem}>
+                          <View style={styles.stepNumberBadgeTablet}>
+                            <Text style={styles.stepNumberText}>{step.num}</Text>
+                          </View>
+                          <View style={styles.stepContent}>
+                            <Text style={styles.stepTitle}>{step.title}</Text>
+                            <Text style={styles.stepDescTablet}>{step.desc}</Text>
+                          </View>
+                        </View>
+                      </Card>
+                    ))}
+                  </View>
+
+                  <View style={[styles.landscapeStepsRow, isShortLandscape && styles.landscapeStepsRowShort]}>
+                    {PREP_STEPS.slice(2, 4).map((step) => (
+                      <Card
+                        key={step.num}
+                        style={{
+                          ...styles.landscapeStepCard,
+                          ...(isShortLandscape ? styles.landscapeStepCardShort : {}),
+                        }}
+                      >
+                        <View style={styles.stepItem}>
+                          <View style={styles.stepNumberBadgeTablet}>
+                            <Text style={styles.stepNumberText}>{step.num}</Text>
+                          </View>
+                          <View style={styles.stepContent}>
+                            <Text style={styles.stepTitle}>{step.title}</Text>
+                            <Text style={styles.stepDescTablet}>{step.desc}</Text>
+                          </View>
+                        </View>
+                      </Card>
+                    ))}
+                  </View>
+                </View>
+
+                <View style={styles.landscapeFooterRow}>
+                  <View style={styles.landscapeChecksGroup}>
+                    <TouchableOpacity
+                      style={[
+                        styles.checkCardTablet,
+                        isShortLandscape && styles.checkCardShort,
+                        lacesChecked && styles.checkCardActive,
+                      ]}
+                      onPress={() => setLacesChecked(!lacesChecked)}
+                      activeOpacity={0.8}
+                    >
+                      <Ionicons
+                        name={lacesChecked ? 'checkbox' : 'square-outline'}
+                        size={20}
+                        color={lacesChecked ? Colors.primary : Colors.textSecondary}
+                      />
+                      <Text style={styles.checkCardText}>Laces tucked inside</Text>
+                    </TouchableOpacity>
+
+                    <TouchableOpacity
+                      style={[
+                        styles.checkCardTablet,
+                        isShortLandscape && styles.checkCardShort,
+                        doorChecked && styles.checkCardActive,
+                      ]}
+                      onPress={() => setDoorChecked(!doorChecked)}
+                      activeOpacity={0.8}
+                    >
+                      <Ionicons
+                        name={doorChecked ? 'checkbox' : 'square-outline'}
+                        size={20}
+                        color={doorChecked ? Colors.primary : Colors.textSecondary}
+                      />
+                      <Text style={styles.checkCardText}>Shoes on bar, door closed</Text>
+                    </TouchableOpacity>
+                  </View>
+
+                  <View style={styles.landscapeCtaCol}>
+                    <PrimaryButton
+                      title="READY TO START"
+                      onPress={handleReadyToStart}
+                      size="large"
+                      style={styles.readyButton}
+                    />
+                    <Text style={styles.readyHintCompact} numberOfLines={1}>
+                      Locks door & starts {describeServices(state.selectedServices)}
+                      {state.selectedAddons.length > 0 ? ' + Dryer' : ''}
+                    </Text>
+                  </View>
+                </View>
+              </>
+            ) : (
+              /* Portrait: Balanced Vertical Stack Fitting Screen */
+              <>
+                <Card style={styles.stepsCardPortrait}>
+                  {PREP_STEPS.map((step, idx) => (
+                    <React.Fragment key={step.num}>
+                      {idx > 0 && <View style={styles.stepDividerPortrait} />}
+                      <View style={styles.stepItem}>
+                        <View style={styles.stepNumberBadgeTablet}>
+                          <Text style={styles.stepNumberText}>{step.num}</Text>
+                        </View>
+                        <View style={styles.stepContent}>
+                          <Text style={styles.stepTitle}>{step.title}</Text>
+                          <Text style={styles.stepDesc}>{step.desc}</Text>
+                        </View>
+                      </View>
+                    </React.Fragment>
+                  ))}
+                </Card>
+
+                <View style={styles.checklistRowPortrait}>
+                  <TouchableOpacity
+                    style={[styles.checkCard, lacesChecked && styles.checkCardActive]}
+                    onPress={() => setLacesChecked(!lacesChecked)}
+                    activeOpacity={0.8}
+                  >
+                    <Ionicons
+                      name={lacesChecked ? 'checkbox' : 'square-outline'}
+                      size={22}
+                      color={lacesChecked ? Colors.primary : Colors.textSecondary}
+                    />
+                    <Text style={styles.checkCardText}>Laces tucked inside shoes</Text>
+                  </TouchableOpacity>
+
+                  <TouchableOpacity
+                    style={[styles.checkCard, doorChecked && styles.checkCardActive]}
+                    onPress={() => setDoorChecked(!doorChecked)}
+                    activeOpacity={0.8}
+                  >
+                    <Ionicons
+                      name={doorChecked ? 'checkbox' : 'square-outline'}
+                      size={22}
+                      color={doorChecked ? Colors.primary : Colors.textSecondary}
+                    />
+                    <Text style={styles.checkCardText}>Shoes on bar, door closed</Text>
+                  </TouchableOpacity>
+                </View>
+
+                <View style={styles.ctaAreaPortrait}>
+                  <PrimaryButton
+                    title="READY TO START"
+                    onPress={handleReadyToStart}
+                    size="large"
+                    style={styles.readyButton}
+                  />
+                  <Text style={styles.readyHint}>
+                    Pressing locks the door latch and starts the {describeServices(state.selectedServices)}
+                    {state.selectedAddons.length > 0 ? ' + Dryer' : ''} cycle
+                  </Text>
+                </View>
+              </>
+            )}
+          </View>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
   return (
     <SafeAreaView style={styles.safeArea}>
       <ScrollView
@@ -70,59 +284,20 @@ export default function PreparationScreen() {
 
           {/* Illustrated Steps Card */}
           <Card style={styles.stepsCard}>
-            <View style={styles.stepItem}>
-              <View style={styles.stepNumberBadge}>
-                <Text style={styles.stepNumberText}>1</Text>
-              </View>
-              <View style={styles.stepContent}>
-                <Text style={styles.stepTitle}>Open the Acrylic Door</Text>
-                <Text style={styles.stepDesc}>
-                  Pull the handle to open the transparent acrylic chamber door.
-                </Text>
-              </View>
-            </View>
-
-            <View style={styles.stepDivider} />
-
-            <View style={styles.stepItem}>
-              <View style={styles.stepNumberBadge}>
-                <Text style={styles.stepNumberText}>2</Text>
-              </View>
-              <View style={styles.stepContent}>
-                <Text style={styles.stepTitle}>Hang Both Shoes on the Hooks</Text>
-                <Text style={styles.stepDesc}>
-                  Hang each shoe vertically on its hook with the opening facing up, directly under the mist nozzles and warm-air outlets.
-                </Text>
-              </View>
-            </View>
-
-            <View style={styles.stepDivider} />
-
-            <View style={styles.stepItem}>
-              <View style={styles.stepNumberBadge}>
-                <Text style={styles.stepNumberText}>3</Text>
-              </View>
-              <View style={styles.stepContent}>
-                <Text style={styles.stepTitle}>Tuck In Loose Laces</Text>
-                <Text style={styles.stepDesc}>
-                  Tuck loose laces inside the shoes so the opening stays clear for the mist and air.
-                </Text>
-              </View>
-            </View>
-
-            <View style={styles.stepDivider} />
-
-            <View style={styles.stepItem}>
-              <View style={styles.stepNumberBadge}>
-                <Text style={styles.stepNumberText}>4</Text>
-              </View>
-              <View style={styles.stepContent}>
-                <Text style={styles.stepTitle}>Close the Door Firmly</Text>
-                <Text style={styles.stepDesc}>
-                  Push the door until it clicks. The electronic safety latch locks it for the whole treatment.
-                </Text>
-              </View>
-            </View>
+            {PREP_STEPS.map((step, idx) => (
+              <React.Fragment key={step.num}>
+                {idx > 0 && <View style={styles.stepDivider} />}
+                <View style={styles.stepItem}>
+                  <View style={styles.stepNumberBadge}>
+                    <Text style={styles.stepNumberText}>{step.num}</Text>
+                  </View>
+                  <View style={styles.stepContent}>
+                    <Text style={styles.stepTitle}>{step.title}</Text>
+                    <Text style={styles.stepDesc}>{step.desc}</Text>
+                  </View>
+                </View>
+              </React.Fragment>
+            ))}
           </Card>
 
           {/* Safety Confirmations Checklist */}
@@ -150,7 +325,7 @@ export default function PreparationScreen() {
                 size={22}
                 color={doorChecked ? Colors.primary : Colors.textSecondary}
               />
-              <Text style={styles.checkCardText}>Shoes on hooks, door closed</Text>
+              <Text style={styles.checkCardText}>Shoes on bar, door closed</Text>
             </TouchableOpacity>
           </View>
 
@@ -177,6 +352,126 @@ const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
     backgroundColor: Colors.background,
+  },
+  tabletMainStage: {
+    flex: 1,
+    alignItems: 'center',
+    paddingVertical: 12,
+    overflow: 'hidden',
+  },
+  tabletMainStageShort: {
+    paddingVertical: 6,
+  },
+  tabletContentInner: {
+    flex: 1,
+    width: '100%',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+  },
+  landscapeStepsGrid: {
+    flex: 1,
+    width: '100%',
+    gap: 12,
+  },
+  landscapeStepsGridShort: {
+    gap: 8,
+  },
+  landscapeStepsRow: {
+    flex: 1,
+    flexDirection: 'row',
+    gap: 12,
+  },
+  landscapeStepsRowShort: {
+    gap: 8,
+  },
+  landscapeStepCard: {
+    flex: 1,
+    padding: 16,
+    borderRadius: BorderRadius.lg,
+    justifyContent: 'center',
+  },
+  landscapeStepCardShort: {
+    padding: 11,
+  },
+  stepNumberBadgeTablet: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: 'rgba(2, 132, 199, 0.1)',
+    borderWidth: 1.5,
+    borderColor: Colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 1,
+  },
+  stepDescTablet: {
+    fontSize: 12.5,
+    color: Colors.textSecondary,
+    lineHeight: 17,
+  },
+  landscapeFooterRow: {
+    width: '100%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+  },
+  landscapeChecksGroup: {
+    flex: 1.15,
+    flexDirection: 'row',
+    gap: 10,
+  },
+  checkCardTablet: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: '#FFFFFF',
+    paddingVertical: 12,
+    paddingHorizontal: 12,
+    borderRadius: BorderRadius.lg,
+    borderWidth: 1.5,
+    borderColor: '#E2E8F0',
+    ...Shadows.small,
+  },
+  checkCardShort: {
+    paddingVertical: 9,
+  },
+  landscapeCtaCol: {
+    flex: 0.85,
+    alignItems: 'center',
+    gap: 3,
+  },
+  readyHintCompact: {
+    fontSize: 11,
+    color: Colors.textMuted,
+    textAlign: 'center',
+  },
+  stepsCardPortrait: {
+    flex: 1,
+    width: '100%',
+    maxWidth: 680,
+    padding: 20,
+    borderRadius: BorderRadius.xl,
+    justifyContent: 'space-evenly',
+  },
+  stepDividerPortrait: {
+    height: 1,
+    backgroundColor: '#F1F5F9',
+    marginVertical: 8,
+    marginLeft: 46,
+  },
+  checklistRowPortrait: {
+    width: '100%',
+    maxWidth: 680,
+    flexDirection: 'row',
+    gap: 12,
+  },
+  ctaAreaPortrait: {
+    width: '100%',
+    maxWidth: 680,
+    alignItems: 'center',
+    gap: 6,
   },
   scrollContent: {
     paddingVertical: Spacing.lg,

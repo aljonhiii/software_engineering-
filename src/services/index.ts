@@ -23,7 +23,4 @@ export {
   markWashFinished,
   interruptActiveWash,
 } from './openOrderTracker';
-<<<<<<< Updated upstream
-=======
 export { fetchShoeTypes, getCachedShoeTypes } from './shoeTypeService';
->>>>>>> Stashed changes

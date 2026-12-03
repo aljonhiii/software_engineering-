@@ -22,7 +22,9 @@ interface ApiShoeType {
 let lastKnownShoeTypes: ShoeCategory[] = DEFAULT_SHOE_CATEGORIES;
 
 const ICONS: Record<string, string> = {
+  sports: 'walk',
   leather: 'shield-checkmark',
+  'non-leather': 'footsteps',
   canvas: 'leaf',
   mesh: 'walk',
   synthetic: 'footsteps',
