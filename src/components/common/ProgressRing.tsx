@@ -20,6 +20,7 @@ export function ProgressRing({
   label,
 }: ProgressRingProps) {
   const clampedProgress = Math.min(Math.max(progress, 0), 100);
+  const isCompact = size < 190;
 
   return (
     <View style={[styles.container, { width: size, height: size }]}>
@@ -32,14 +33,34 @@ export function ProgressRing({
             height: size,
             borderRadius: size / 2,
             borderWidth: strokeWidth,
-            borderColor: Colors.surfaceLight,
+            borderColor: '#E2E8F0',
           },
         ]}
       />
+      {clampedProgress > 0 && (
+        <View
+          style={[
+            styles.ring,
+            {
+              width: size - strokeWidth * 2,
+              height: size - strokeWidth * 2,
+              borderRadius: (size - strokeWidth * 2) / 2,
+              borderWidth: 2,
+              borderColor: 'rgba(2, 132, 199, 0.25)',
+            },
+          ]}
+        />
+      )}
       {/* Simple progress indicator overlay */}
-      <View style={styles.centerContent}>
-        <Text style={styles.percentage}>{Math.round(clampedProgress)}%</Text>
-        {label && <Text style={styles.label}>{label}</Text>}
+      <View style={[styles.centerContent, { paddingHorizontal: strokeWidth + 6 }]}>
+        <Text style={[styles.percentage, isCompact && styles.percentageCompact]}>
+          {Math.round(clampedProgress)}%
+        </Text>
+        {label && (
+          <Text style={[styles.label, isCompact && styles.labelCompact]} numberOfLines={2}>
+            {label}
+          </Text>
+        )}
       </View>
     </View>
   );
@@ -62,10 +83,17 @@ const styles = StyleSheet.create({
     fontWeight: Typography.bold,
     color: Colors.textPrimary,
   },
+  percentageCompact: {
+    fontSize: 28,
+  },
   label: {
     fontSize: Typography.bodySmall,
     color: Colors.textSecondary,
     marginTop: 4,
     textAlign: 'center',
+  },
+  labelCompact: {
+    fontSize: 12,
+    marginTop: 2,
   },
 });

@@ -1,6 +1,6 @@
 /**
  * Screen header component with title and optional subtitle.
- * Responsive for tablets and mobile devices.
+ * Preserves Desktop Web proportions while providing compact zero-scroll scaling on tablets.
  */
 
 import React from 'react';
@@ -11,16 +11,49 @@ import { useResponsive } from '../../hooks';
 interface ScreenHeaderProps {
   title: string;
   subtitle?: string;
+  compact?: boolean;
 }
 
-export function ScreenHeader({ title, subtitle }: ScreenHeaderProps) {
-  const { isTablet } = useResponsive();
+export function ScreenHeader({ title, subtitle, compact }: ScreenHeaderProps) {
+  const { isTablet, isTabletKiosk, isTabletLandscape, isShortLandscape } = useResponsive();
+  const useTabletCompact = Boolean(compact || isTabletKiosk);
 
   return (
-    <View style={[styles.container, isTablet && styles.containerTablet]}>
-      <Text style={[styles.title, isTablet && styles.titleTablet]}>{title}</Text>
+    <View
+      style={[
+        styles.container,
+        isTablet && !useTabletCompact && styles.containerTablet,
+        useTabletCompact &&
+          (isTabletLandscape
+            ? isShortLandscape
+              ? styles.containerTabletShortLandscape
+              : styles.containerTabletLandscape
+            : styles.containerTabletPortrait),
+      ]}
+    >
+      <Text
+        style={[
+          styles.title,
+          isTablet && !useTabletCompact && styles.titleTablet,
+          useTabletCompact &&
+            (isTabletLandscape
+              ? isShortLandscape
+                ? styles.titleTabletShortLandscape
+                : styles.titleTabletLandscape
+              : styles.titleTabletPortrait),
+        ]}
+      >
+        {title}
+      </Text>
       {subtitle && (
-        <Text style={[styles.subtitle, isTablet && styles.subtitleTablet]}>
+        <Text
+          style={[
+            styles.subtitle,
+            isTablet && !useTabletCompact && styles.subtitleTablet,
+            useTabletCompact &&
+              (isTabletLandscape ? styles.subtitleTabletLandscape : styles.subtitleTabletPortrait),
+          ]}
+        >
           {subtitle}
         </Text>
       )}
@@ -38,6 +71,18 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.lg,
     paddingHorizontal: Spacing.md,
   },
+  containerTabletLandscape: {
+    paddingVertical: 6,
+    paddingHorizontal: Spacing.sm,
+  },
+  containerTabletShortLandscape: {
+    paddingVertical: 3,
+    paddingHorizontal: Spacing.xs,
+  },
+  containerTabletPortrait: {
+    paddingVertical: 10,
+    paddingHorizontal: Spacing.sm,
+  },
   title: {
     fontSize: Typography.h2,
     fontWeight: Typography.bold,
@@ -47,6 +92,15 @@ const styles = StyleSheet.create({
   },
   titleTablet: {
     fontSize: Typography.h1,
+  },
+  titleTabletLandscape: {
+    fontSize: 22,
+  },
+  titleTabletShortLandscape: {
+    fontSize: 19,
+  },
+  titleTabletPortrait: {
+    fontSize: 24,
   },
   subtitle: {
     fontSize: Typography.bodySmall,
@@ -60,5 +114,17 @@ const styles = StyleSheet.create({
     fontSize: Typography.body,
     marginTop: Spacing.xs,
     lineHeight: 24,
+  },
+  subtitleTabletLandscape: {
+    fontSize: 13,
+    marginTop: 2,
+    lineHeight: 17,
+    maxWidth: 720,
+  },
+  subtitleTabletPortrait: {
+    fontSize: 14,
+    marginTop: 4,
+    lineHeight: 19,
+    maxWidth: 640,
   },
 });

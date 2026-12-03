@@ -28,12 +28,154 @@ import { useResponsive } from '../hooks';
 
 export default function PaymentConfirmationScreen() {
   const router = useRouter();
-  const { contentMaxWidth, horizontalPadding } = useResponsive();
+  const {
+    isTabletKiosk,
+    isTabletLandscape,
+    isShortLandscape,
+    contentMaxWidth,
+    horizontalPadding,
+  } = useResponsive();
   const { state } = useOrder();
 
   const handleStartCleaning = () => {
     router.push('/preparation');
   };
+
+  if (isTabletKiosk) {
+    return (
+      <SafeAreaView style={styles.safeArea} edges={['top', 'bottom', 'left', 'right']}>
+        <View
+          style={[
+            styles.tabletMainStage,
+            { paddingHorizontal: horizontalPadding },
+            isShortLandscape && styles.tabletMainStageShort,
+          ]}
+        >
+          <View
+            style={[
+              styles.tabletContentInner,
+              isTabletLandscape ? styles.tabletLandscapeRow : styles.tabletPortraitCol,
+              { maxWidth: contentMaxWidth },
+            ]}
+          >
+            {/* Left / Top Column: Success Badge, Heading & Primary CTA (in Landscape) */}
+            <View style={isTabletLandscape ? styles.tabletHeroCol : styles.tabletPortraitHeader}>
+              <View style={[styles.successIconCircleTablet, isShortLandscape && styles.successIconShort]}>
+                <Ionicons
+                  name="checkmark-done"
+                  size={isShortLandscape ? 42 : 50}
+                  color={Colors.primary}
+                />
+              </View>
+
+              <Text style={[styles.confirmationTitleTablet, isShortLandscape && styles.confirmationTitleShort]}>
+                Payment Confirmed!
+              </Text>
+              <Text style={styles.confirmationSubtitleTablet}>
+                Your transaction has been processed and your chamber slot is reserved.
+              </Text>
+
+              {isTabletLandscape && (
+                <View style={styles.actionContainerLandscape}>
+                  <PrimaryButton
+                    title="START CLEANING"
+                    onPress={handleStartCleaning}
+                    size="large"
+                    style={styles.startButton}
+                  />
+                  <Text style={styles.actionHint}>
+                    Proceed to prepare and hang your shoes inside the automated chamber
+                  </Text>
+                </View>
+              )}
+            </View>
+
+            {/* Right / Middle Column: Official Kiosk Receipt Card */}
+            <Card
+              style={{
+                ...styles.receiptCardTablet,
+                ...(isTabletLandscape ? styles.receiptCardLandscape : {}),
+                ...(isShortLandscape ? styles.receiptCardShort : {}),
+              }}
+            >
+              <View style={styles.receiptHeader}>
+                <Ionicons name="shield-checkmark" size={22} color={Colors.primary} />
+                <Text style={styles.receiptTitle}>Official Kiosk Receipt</Text>
+              </View>
+
+              <View style={styles.dividerTablet} />
+
+              <View style={styles.receiptRow}>
+                <Text style={styles.receiptLabel}>Transaction Reference</Text>
+                <Text style={styles.receiptValue}>
+                  #{state.transactionId || state.orderId}
+                </Text>
+              </View>
+
+              <View style={styles.receiptRow}>
+                <Text style={styles.receiptLabel}>Shoe Category</Text>
+                <Text style={styles.receiptValue}>
+                  {state.selectedShoeCategory?.name || 'Other Shoes'}
+                </Text>
+              </View>
+
+              <View style={styles.receiptRow}>
+                <Text style={styles.receiptLabel}>Cleaning Program</Text>
+                <Text style={styles.receiptValue}>{describeServices(state.selectedServices)}</Text>
+              </View>
+
+              {state.selectedAddons.length > 0 && (
+                <View style={styles.receiptRow}>
+                  <Text style={styles.receiptLabel}>Add-On</Text>
+                  <Text style={styles.receiptValue}>
+                    {state.selectedAddons.map((a) => a.name).join(', ')}
+                  </Text>
+                </View>
+              )}
+
+              <View style={styles.receiptRow}>
+                <Text style={styles.receiptLabel}>Order Total</Text>
+                <Text style={styles.receiptValue}>{'₱'}{state.totalPrice.toFixed(2)}</Text>
+              </View>
+
+              <View style={styles.receiptRow}>
+                <Text style={styles.receiptLabel}>Payment Method</Text>
+                <Text style={styles.receiptValue}>
+                  {state.paymentMethod === 'ewallet'
+                    ? 'E-WALLET (XENDIT QR PH)'
+                    : 'COIN SLOT'}
+                </Text>
+              </View>
+
+              <View style={styles.dividerTablet} />
+
+              <View style={styles.receiptRow}>
+                <Text style={styles.receiptTotalLabel}>Amount Paid</Text>
+                <Text style={styles.receiptTotalValue}>
+                  {formatPrice(state.totalPrice)}
+                </Text>
+              </View>
+            </Card>
+
+            {/* Portrait Bottom CTA */}
+            {!isTabletLandscape && (
+              <View style={styles.actionContainerPortrait}>
+                <PrimaryButton
+                  title="START CLEANING"
+                  onPress={handleStartCleaning}
+                  size="large"
+                  style={styles.startButton}
+                />
+                <Text style={styles.actionHint}>
+                  Proceed to prepare and insert your shoes into the automated chamber
+                </Text>
+              </View>
+            )}
+          </View>
+        </View>
+      </SafeAreaView>
+    );
+  }
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -138,6 +280,105 @@ const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
     backgroundColor: Colors.background,
+  },
+  tabletMainStage: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 14,
+    overflow: 'hidden',
+  },
+  tabletMainStageShort: {
+    paddingVertical: 8,
+  },
+  tabletContentInner: {
+    flex: 1,
+    width: '100%',
+  },
+  tabletLandscapeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 28,
+  },
+  tabletPortraitCol: {
+    flexDirection: 'column',
+    alignItems: 'center',
+    justifyContent: 'space-evenly',
+  },
+  tabletHeroCol: {
+    flex: 0.95,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+  },
+  tabletPortraitHeader: {
+    alignItems: 'center',
+    gap: 6,
+  },
+  successIconCircleTablet: {
+    width: 80,
+    height: 80,
+    borderRadius: 40,
+    backgroundColor: 'rgba(0, 210, 180, 0.15)',
+    borderWidth: 2,
+    borderColor: Colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+    ...Shadows.glow(Colors.primary),
+  },
+  successIconShort: {
+    width: 66,
+    height: 66,
+    borderRadius: 33,
+  },
+  confirmationTitleTablet: {
+    fontSize: 26,
+    fontWeight: Typography.bold,
+    color: Colors.textPrimary,
+    textAlign: 'center',
+  },
+  confirmationTitleShort: {
+    fontSize: 22,
+  },
+  confirmationSubtitleTablet: {
+    fontSize: 14,
+    color: Colors.textSecondary,
+    textAlign: 'center',
+    maxWidth: 420,
+    lineHeight: 20,
+  },
+  actionContainerLandscape: {
+    width: '100%',
+    maxWidth: 380,
+    alignItems: 'center',
+    gap: 6,
+    marginTop: 12,
+  },
+  actionContainerPortrait: {
+    width: '100%',
+    maxWidth: 620,
+    alignItems: 'center',
+    gap: 6,
+  },
+  receiptCardTablet: {
+    width: '100%',
+    maxWidth: 620,
+    padding: 20,
+    borderRadius: BorderRadius.xl,
+    borderWidth: 1.5,
+    borderColor: Colors.border,
+  },
+  receiptCardLandscape: {
+    flex: 1.05,
+  },
+  receiptCardShort: {
+    padding: 14,
+  },
+  dividerTablet: {
+    height: 1,
+    backgroundColor: Colors.border,
+    marginVertical: 10,
   },
   scrollContent: {
     paddingVertical: Spacing.xl,

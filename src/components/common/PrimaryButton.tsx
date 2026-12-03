@@ -1,10 +1,12 @@
 /**
  * Primary action button with gradient-like styling and press animation.
+ * Preserves Desktop Web sizing while providing ergonomic tablet touchscreen height in tablet mode.
  */
 
 import React from 'react';
 import { TouchableOpacity, Text, StyleSheet, ViewStyle, ActivityIndicator } from 'react-native';
 import { Colors, Typography, Spacing, BorderRadius, Shadows } from '../../constants';
+import { useResponsive } from '../../hooks';
 
 interface PrimaryButtonProps {
   title: string;
@@ -25,6 +27,7 @@ export function PrimaryButton({
   size = 'default',
   style,
 }: PrimaryButtonProps) {
+  const { isTabletKiosk, isShortLandscape } = useResponsive();
   const isDisabled = disabled || loading;
 
   return (
@@ -32,6 +35,8 @@ export function PrimaryButton({
       style={[
         styles.base,
         size === 'large' && styles.large,
+        isTabletKiosk && styles.baseTablet,
+        isTabletKiosk && size === 'large' && (isShortLandscape ? styles.largeTabletShort : styles.largeTablet),
         variant === 'primary' && styles.primary,
         variant === 'accent' && styles.accent,
         variant === 'outline' && styles.outline,
@@ -53,6 +58,7 @@ export function PrimaryButton({
             styles.text,
             variant === 'primary' && styles.textPrimaryVariant,
             size === 'large' && styles.textLarge,
+            isTabletKiosk && size === 'large' && styles.textLargeTablet,
             variant === 'outline' && styles.textOutline,
             isDisabled && styles.textDisabled,
           ]}
@@ -79,6 +85,23 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.xxl,
     minHeight: 68,
     borderRadius: BorderRadius.xl,
+  },
+  baseTablet: {
+    paddingVertical: 10,
+    paddingHorizontal: Spacing.lg,
+    minHeight: 48,
+  },
+  largeTablet: {
+    paddingVertical: 12,
+    paddingHorizontal: Spacing.xl,
+    minHeight: 54,
+    borderRadius: BorderRadius.lg,
+  },
+  largeTabletShort: {
+    paddingVertical: 10,
+    paddingHorizontal: Spacing.lg,
+    minHeight: 48,
+    borderRadius: BorderRadius.lg,
   },
   primary: {
     backgroundColor: Colors.primary,
@@ -107,6 +130,10 @@ const styles = StyleSheet.create({
   },
   textLarge: {
     fontSize: Typography.h4,
+    fontWeight: Typography.bold,
+  },
+  textLargeTablet: {
+    fontSize: 15.5,
     fontWeight: Typography.bold,
   },
   textOutline: {

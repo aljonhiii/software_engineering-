@@ -16,6 +16,7 @@ interface PaymentMethodCardProps {
   icon: keyof typeof Ionicons.glyphMap;
   isSelected: boolean;
   onSelect: (method: PaymentMethod) => void;
+  compact?: boolean;
 }
 
 export function PaymentMethodCard({
@@ -25,25 +26,33 @@ export function PaymentMethodCard({
   icon,
   isSelected,
   onSelect,
+  compact = false,
 }: PaymentMethodCardProps) {
   return (
     <TouchableOpacity
       style={[
         styles.container,
+        compact && styles.containerCompact,
         isSelected && styles.containerSelected,
       ]}
       onPress={() => onSelect(method)}
       activeOpacity={0.88}
     >
-      <View style={[styles.iconWrapper, isSelected && styles.iconWrapperSelected]}>
+      <View
+        style={[
+          styles.iconWrapper,
+          compact && styles.iconWrapperCompact,
+          isSelected && styles.iconWrapperSelected,
+        ]}
+      >
         <Ionicons
           name={icon}
-          size={32}
+          size={compact ? 28 : 32}
           color={isSelected ? '#FFFFFF' : Colors.primary}
         />
       </View>
       <Text style={styles.title}>{title}</Text>
-      <Text style={styles.subtitle}>{subtitle}</Text>
+      <Text style={[styles.subtitle, compact && styles.subtitleCompact]}>{subtitle}</Text>
 
       <View style={[styles.badge, isSelected && styles.badgeSelected]}>
         <Text style={[styles.badgeText, isSelected && styles.badgeTextSelected]}>
@@ -67,6 +76,10 @@ const styles = StyleSheet.create({
     minHeight: 180,
     ...Shadows.card,
   },
+  containerCompact: {
+    minHeight: 0,
+    padding: 14,
+  },
   containerSelected: {
     borderColor: Colors.primary,
     backgroundColor: '#FFFFFF',
@@ -80,6 +93,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: Spacing.md,
+  },
+  iconWrapperCompact: {
+    width: 50,
+    height: 50,
+    borderRadius: 25,
+    marginBottom: Spacing.xs,
   },
   iconWrapperSelected: {
     backgroundColor: Colors.primary,
@@ -97,6 +116,9 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginBottom: Spacing.md,
     lineHeight: 16,
+  },
+  subtitleCompact: {
+    marginBottom: Spacing.sm,
   },
   badge: {
     paddingHorizontal: Spacing.md,

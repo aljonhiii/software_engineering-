@@ -33,6 +33,9 @@ export default function CompleteScreen() {
   const {
     isLandscape,
     isTablet,
+    isTabletKiosk,
+    isTabletLandscape,
+    isShortLandscape,
     contentMaxWidth,
     horizontalPadding,
   } = useResponsive();
@@ -51,7 +54,6 @@ export default function CompleteScreen() {
     router.replace('/');
   }, [dispatch, router]);
 
-  // Clean timer decrement; triggers handleFinish when secondsRemaining reaches 0
   useEffect(() => {
     if (secondsRemaining <= 0) {
       handleFinish();
@@ -64,6 +66,165 @@ export default function CompleteScreen() {
 
     return () => clearTimeout(timer);
   }, [secondsRemaining, handleFinish]);
+
+  if (isTabletKiosk) {
+    return (
+      <SafeAreaView style={styles.safeArea} edges={['top', 'bottom', 'left', 'right']}>
+        <View
+          style={[
+            styles.tabletMainStage,
+            { paddingHorizontal: horizontalPadding },
+            isShortLandscape && styles.tabletMainStageShort,
+          ]}
+        >
+          <View
+            style={[
+              styles.tabletContentInner,
+              isTabletLandscape ? styles.tabletCompleteRow : styles.tabletCompleteCol,
+              { maxWidth: contentMaxWidth },
+            ]}
+          >
+            {/* Left / Top Column: Celebration + Door Unlock Notice + CTA (in Landscape) */}
+            <View style={isTabletLandscape ? styles.tabletLeftCol : styles.tabletPortraitTop}>
+              <View style={styles.celebrationSection}>
+                <View
+                  style={[
+                    styles.successIconCircleTabletNew,
+                    isShortLandscape && styles.successIconShort,
+                  ]}
+                >
+                  <Ionicons
+                    name="sparkles"
+                    size={isShortLandscape ? 38 : 46}
+                    color={Colors.primary}
+                  />
+                </View>
+                <Text
+                  style={[
+                    styles.completionTitleTabletNew,
+                    isShortLandscape && styles.completionTitleShort,
+                  ]}
+                >
+                  CLEANING COMPLETED!
+                </Text>
+                <Text style={styles.completionSubtitleTablet}>
+                  Your footwear has been sanitized, dried, and is ready for pickup.
+                </Text>
+              </View>
+
+              <Card
+                style={{
+                  ...styles.pickupCardTablet,
+                  ...(isShortLandscape ? styles.pickupCardShort : {}),
+                }}
+              >
+                <View style={styles.pickupHeader}>
+                  <View style={styles.doorIconWrapperTablet}>
+                    <Ionicons name="lock-open-outline" size={26} color={Colors.primary} />
+                  </View>
+                  <View style={styles.pickupTexts}>
+                    <Text style={styles.pickupTitle}>Chamber Door Unlocked</Text>
+                    <Text style={styles.pickupDescTablet}>
+                      The magnetic lock has released. Please pull open the chamber door and retrieve your fresh shoes.
+                    </Text>
+                  </View>
+                </View>
+              </Card>
+
+              {isTabletLandscape && (
+                <View style={styles.footerAreaLandscape}>
+                  <Text style={styles.countdownText}>
+                    Returning to GET STARTED for a new transaction in{' '}
+                    <Text style={styles.countdownHighlight}>{secondsRemaining}s</Text>
+                  </Text>
+
+                  <PrimaryButton
+                    title="START NEW TRANSACTION"
+                    onPress={handleFinish}
+                    size="large"
+                    style={styles.finishButton}
+                  />
+                </View>
+              )}
+            </View>
+
+            {/* Right / Middle Column: Summary Receipt Card */}
+            <Card
+              style={{
+                ...styles.summaryCardTablet,
+                ...(isTabletLandscape ? styles.summaryCardLandscape : {}),
+                ...(isShortLandscape ? styles.summaryCardShort : {}),
+              }}
+            >
+              <Text style={styles.summaryTitle}>Service Completion Summary</Text>
+              <View style={styles.dividerTablet} />
+
+              <View style={styles.receiptRow}>
+                <Text style={styles.receiptLabel}>Transaction Reference</Text>
+                <Text style={styles.receiptVal}>
+                  #{state.transactionId || state.orderId}
+                </Text>
+              </View>
+
+              <View style={styles.receiptRow}>
+                <Text style={styles.receiptLabel}>Shoe Category</Text>
+                <Text style={styles.receiptVal}>
+                  {state.selectedShoeCategory?.name || 'Other Shoes'}
+                </Text>
+              </View>
+
+              <View style={styles.receiptRow}>
+                <Text style={styles.receiptLabel}>Cleaning Program</Text>
+                <Text style={styles.receiptVal}>
+                  {describeServices(state.selectedServices)}
+                </Text>
+              </View>
+
+              {state.selectedAddons.length > 0 && (
+                <View style={styles.receiptRow}>
+                  <Text style={styles.receiptLabel}>Add-On</Text>
+                  <Text style={styles.receiptVal}>
+                    {state.selectedAddons.map((a) => a.name).join(', ')}
+                  </Text>
+                </View>
+              )}
+
+              <View style={styles.receiptRow}>
+                <Text style={styles.receiptLabel}>Payment Method</Text>
+                <Text style={styles.receiptVal}>
+                  {state.paymentMethod === 'ewallet' ? 'E-WALLET (QR)' : 'COIN SLOT'}
+                </Text>
+              </View>
+
+              <View style={styles.dividerTablet} />
+
+              <View style={styles.receiptRow}>
+                <Text style={styles.receiptTotalLabel}>Total Amount Paid</Text>
+                <Text style={styles.receiptTotalVal}>{formatPrice(state.totalPrice)}</Text>
+              </View>
+            </Card>
+
+            {/* Portrait Bottom Footer */}
+            {!isTabletLandscape && (
+              <View style={styles.footerAreaPortrait}>
+                <Text style={styles.countdownText}>
+                  Returning to GET STARTED for a new transaction in{' '}
+                  <Text style={styles.countdownHighlight}>{secondsRemaining}s</Text>
+                </Text>
+
+                <PrimaryButton
+                  title="START NEW TRANSACTION"
+                  onPress={handleFinish}
+                  size="large"
+                  style={styles.finishButton}
+                />
+              </View>
+            )}
+          </View>
+        </View>
+      </SafeAreaView>
+    );
+  }
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -192,6 +353,130 @@ const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
     backgroundColor: Colors.background,
+  },
+  tabletMainStage: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 14,
+    overflow: 'hidden',
+  },
+  tabletMainStageShort: {
+    paddingVertical: 8,
+  },
+  tabletContentInner: {
+    flex: 1,
+    width: '100%',
+  },
+  tabletCompleteRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 24,
+  },
+  tabletCompleteCol: {
+    flexDirection: 'column',
+    alignItems: 'center',
+    justifyContent: 'space-evenly',
+  },
+  tabletLeftCol: {
+    flex: 1,
+    alignItems: 'center',
+    gap: 14,
+  },
+  tabletPortraitTop: {
+    width: '100%',
+    maxWidth: 680,
+    alignItems: 'center',
+    gap: 12,
+  },
+  successIconCircleTabletNew: {
+    width: 78,
+    height: 78,
+    borderRadius: 39,
+    backgroundColor: 'rgba(0, 210, 180, 0.15)',
+    borderWidth: 2,
+    borderColor: Colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 6,
+    ...Shadows.glow(Colors.primary),
+  },
+  successIconShort: {
+    width: 62,
+    height: 62,
+    borderRadius: 31,
+  },
+  completionTitleTabletNew: {
+    fontSize: 27,
+    fontWeight: Typography.bold,
+    color: Colors.textPrimary,
+    textAlign: 'center',
+  },
+  completionTitleShort: {
+    fontSize: 22,
+  },
+  completionSubtitleTablet: {
+    fontSize: 13.5,
+    color: Colors.textSecondary,
+    textAlign: 'center',
+    marginTop: 2,
+    maxWidth: 460,
+  },
+  pickupCardTablet: {
+    width: '100%',
+    backgroundColor: 'rgba(2, 132, 199, 0.06)',
+    borderWidth: 2,
+    borderColor: Colors.primary,
+    padding: 16,
+    borderRadius: BorderRadius.lg,
+  },
+  pickupCardShort: {
+    padding: 11,
+  },
+  doorIconWrapperTablet: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    backgroundColor: 'rgba(2, 132, 199, 0.15)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  pickupDescTablet: {
+    fontSize: 12.5,
+    color: Colors.textPrimary,
+    marginTop: 2,
+    lineHeight: 17,
+  },
+  footerAreaLandscape: {
+    width: '100%',
+    alignItems: 'center',
+    gap: 8,
+  },
+  footerAreaPortrait: {
+    width: '100%',
+    maxWidth: 680,
+    alignItems: 'center',
+    gap: 8,
+  },
+  summaryCardTablet: {
+    width: '100%',
+    maxWidth: 680,
+    padding: 20,
+    borderRadius: BorderRadius.xl,
+    borderWidth: 1.5,
+    borderColor: Colors.border,
+  },
+  summaryCardLandscape: {
+    flex: 1,
+  },
+  summaryCardShort: {
+    padding: 14,
+  },
+  dividerTablet: {
+    height: 1,
+    backgroundColor: Colors.border,
+    marginVertical: 10,
   },
   container: {
     flexGrow: 1,
