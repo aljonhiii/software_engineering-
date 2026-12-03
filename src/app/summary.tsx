@@ -38,10 +38,10 @@ export default function OrderSummaryScreen() {
 
   // If user navigated directly or state was cleared, redirect safely in useEffect
   useEffect(() => {
-    if (!state.selectedService) {
+    if (state.selectedServices.length === 0) {
       router.replace('/');
     }
-  }, [state.selectedService, router]);
+  }, [state.selectedServices.length, router]);
 
   // Returning here (Back button, back gesture or browser Back) after confirming means the
   // customer left the payment step: report that order as cancelled and give them a new number.
@@ -54,7 +54,11 @@ export default function OrderSummaryScreen() {
     }, [state.orderId, dispatch])
   );
 
+<<<<<<< Updated upstream
   if (!state.selectedService) {
+=======
+  if (state.selectedServices.length === 0) {
+>>>>>>> Stashed changes
     return null;
   }
 
@@ -62,7 +66,11 @@ export default function OrderSummaryScreen() {
     markOrderOpen({
       orderId: state.orderId,
       shoeCategory: state.selectedShoeCategory,
+<<<<<<< Updated upstream
       service: state.selectedService,
+=======
+      services: state.selectedServices,
+>>>>>>> Stashed changes
       addons: state.selectedAddons,
       totalPrice: state.totalPrice,
       paymentMethod: state.paymentMethod,
@@ -141,19 +149,21 @@ export default function OrderSummaryScreen() {
 
                 <View style={styles.divider} />
 
-                {/* Base Service Row */}
-                <View style={styles.receiptItem}>
-                  <View style={styles.itemLeft}>
-                    <Text style={styles.itemLabelSmall}>Cleaning Service</Text>
-                    <Text style={styles.itemName}>{state.selectedService.name}</Text>
-                    <Text style={styles.itemMeta}>
-                      Cycle Duration: {formatDuration(state.selectedService.durationMinutes)}
-                    </Text>
+                {/* Cleaning lanes (one row per selected type, runs one at a time) */}
+                {state.selectedServices.map((service, index) => (
+                  <View key={service.id} style={styles.receiptItem}>
+                    <View style={styles.itemLeft}>
+                      <Text style={styles.itemLabelSmall}>
+                        {index === 0 ? 'Cleaning Service' : 'Then'}
+                      </Text>
+                      <Text style={styles.itemName}>{service.name}</Text>
+                      <Text style={styles.itemMeta}>
+                        Fine mist via Pump {service.pump} • {formatDuration(service.durationMinutes)}
+                      </Text>
+                    </View>
+                    <Text style={styles.itemPrice}>{formatPrice(service.price)}</Text>
                   </View>
-                  <Text style={styles.itemPrice}>
-                    {formatPrice(state.selectedService.price)}
-                  </Text>
-                </View>
+                ))}
 
                 {/* Add-ons Rows */}
                 {state.selectedAddons.length > 0 && (

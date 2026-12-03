@@ -1,7 +1,7 @@
 /**
  * Step 1: Welcome Screen - Customer entrance for KixCleen.
  * Features an automated, animated slideshow that explains the vending system
- * (Deep Foam Scrub, Dual Rotating Brushes, Hot Air Drying & UV Sanitization, Touchless Pickup),
+ * (hang both shoes on the hooks, brushless fine-mist Disinfectant / Deodorizer, optional warm-air drying),
  * matching the petrol-blue (#10394F) aesthetic with interactive pagination and GET STARTED CTA.
  */
 

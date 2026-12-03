@@ -1,5 +1,5 @@
 export { processPayment } from './paymentService';
-export { startCleaningSession, getIdleStatus } from './machineService';
+export { startCleaningSession, getIdleStatus, buildCycleStages, getCycleSeconds } from './machineService';
 export {
   createDigitalPayment,
   checkPaymentStatus,
@@ -23,3 +23,7 @@ export {
   markWashFinished,
   interruptActiveWash,
 } from './openOrderTracker';
+<<<<<<< Updated upstream
+=======
+export { fetchShoeTypes, getCachedShoeTypes } from './shoeTypeService';
+>>>>>>> Stashed changes

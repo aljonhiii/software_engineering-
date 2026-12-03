@@ -21,7 +21,11 @@ import { reportKioskOrderCancelled, updateKioskCleaningStatus } from './kioskMon
 export interface OpenOrder {
   orderId: string;
   shoeCategory: ShoeCategory | null;
+<<<<<<< Updated upstream
   service: CleaningService | null;
+=======
+  services: CleaningService[];
+>>>>>>> Stashed changes
   addons: ServiceAddon[];
   totalPrice: number;
   paymentMethod: PaymentMethod | null;
@@ -118,7 +122,11 @@ export function cancelOpenOrder(): boolean {
   reportKioskOrderCancelled({
     orderId: order.orderId,
     shoeCategory: order.shoeCategory,
+<<<<<<< Updated upstream
     service: order.service,
+=======
+    services: order.services || [],
+>>>>>>> Stashed changes
     addons: order.addons,
     totalPrice: order.totalPrice,
     paymentMethod: order.paymentMethod,
@@ -170,7 +178,11 @@ export function reportInterruptedOrderFromPreviousSession(): void {
   reportKioskOrderCancelled({
     orderId: order.orderId,
     shoeCategory: order.shoeCategory,
+<<<<<<< Updated upstream
     service: order.service,
+=======
+    services: order.services || [],
+>>>>>>> Stashed changes
     addons: order.addons,
     totalPrice: order.totalPrice,
     paymentMethod: order.paymentMethod,

@@ -1,7 +1,7 @@
 /**
  * Step 6: Payment Processing Screen
  * Integrates Xendit Sandbox (Dynamic QR Ph / GCash / Maya) for digital payments,
- * alongside hardware simulation for Coin Slot and Bill Acceptor cash inputs.
+ * alongside hardware simulation for the Coin Slot (no paper bill acceptor).
  */
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
@@ -25,6 +25,7 @@ import {
   BorderRadius,
   Shadows,
   AppConfig,
+  describeServices,
 } from '../constants';
 import { useOrder } from '../store/orderStore';
 import { PrimaryButton, ErrorBanner, Card } from '../components/common';
@@ -53,6 +54,7 @@ export default function PaymentProcessingScreen() {
 
   const method = state.paymentMethod || 'coins';
   const totalPrice = state.totalPrice;
+<<<<<<< Updated upstream
   const hasOrder = !!state.selectedService;
 
   // After a reload (or opening this URL directly) there is no order to pay for: go home
@@ -61,8 +63,18 @@ export default function PaymentProcessingScreen() {
       router.replace('/');
     }
   }, [hasOrder, router]);
+=======
+  const hasOrder = state.selectedServices.length > 0;
+>>>>>>> Stashed changes
 
-  // Cash accumulator for coins or bills
+  // After a reload (or opening this URL directly) there is no order to pay for: go home
+  useEffect(() => {
+    if (!hasOrder) {
+      router.replace('/');
+    }
+  }, [hasOrder, router]);
+
+  // Coin accumulator
   const [cashInserted, setCashInserted] = useState<number>(0);
   const remainingCash = Math.max(0, totalPrice - cashInserted);
 
@@ -105,7 +117,7 @@ export default function PaymentProcessingScreen() {
       recordKioskTransaction({
         orderId: state.orderId,
         shoeCategory: state.selectedShoeCategory,
-        service: state.selectedService,
+        services: state.selectedServices,
         addons: state.selectedAddons,
         totalPrice: state.totalPrice,
         paymentMethod: state.paymentMethod,
@@ -211,7 +223,7 @@ export default function PaymentProcessingScreen() {
         recordKioskTransaction({
           orderId: state.orderId,
           shoeCategory: state.selectedShoeCategory,
-          service: state.selectedService,
+          services: state.selectedServices,
           addons: state.selectedAddons,
           totalPrice: state.totalPrice,
           paymentMethod: 'ewallet',
@@ -263,11 +275,15 @@ export default function PaymentProcessingScreen() {
 
         // Synchronize cash transaction with KixCleen Monitoring Platform
         markOrderPaid(state.orderId);
+<<<<<<< Updated upstream
         const channelName = method === 'coins' ? 'Coin Slot' : 'Bill Acceptor';
+=======
+        const channelName = 'Coin Slot';
+>>>>>>> Stashed changes
         recordKioskTransaction({
           orderId: state.orderId,
           shoeCategory: state.selectedShoeCategory,
-          service: state.selectedService,
+          services: state.selectedServices,
           addons: state.selectedAddons,
           totalPrice: state.totalPrice,
           paymentMethod: method,
@@ -349,8 +365,9 @@ export default function PaymentProcessingScreen() {
             <Text style={styles.amountLabel}>Total Amount Due</Text>
             <Text style={styles.amountValue}>{formatPrice(totalPrice)}</Text>
             <Text style={styles.amountNote}>
-              Channel: {method.toUpperCase()} • {state.selectedShoeCategory?.name} (
-              {state.selectedService?.name})
+              Channel: {method === 'coins' ? 'COIN SLOT' : 'E-WALLET (QR)'} •{' '}
+              {state.selectedShoeCategory?.name} ({describeServices(state.selectedServices)}
+              {state.selectedAddons.length > 0 ? ' + Dryer' : ''})
             </Text>
           </View>
 
@@ -500,11 +517,11 @@ export default function PaymentProcessingScreen() {
             ) : (
               <View style={styles.cashContainer}>
                 <Text style={styles.simSectionTitle}>
-                  {method === 'coins' ? 'Coin Slot Feeder' : 'Bill Acceptor Slot'}
+                  Coin Slot Feeder
                 </Text>
 
                 <View style={styles.cashTally}>
-                  <Text style={styles.tallyLabel}>Cash Inserted</Text>
+                  <Text style={styles.tallyLabel}>Coins Inserted</Text>
                   <Text style={styles.tallyValue}>{formatPrice(cashInserted)}</Text>
                   <Text style={styles.tallySub}>
                     {remainingCash > 0
@@ -514,53 +531,19 @@ export default function PaymentProcessingScreen() {
                 </View>
 
                 <Text style={styles.insertPrompt}>
-                  Tap below to simulate physical cash insertion:
+                  Tap below to simulate inserting coins:
                 </Text>
 
                 <View style={styles.denomRow}>
-                  {method === 'coins' ? (
-                    <>
-                      <TouchableOpacity
-                        style={styles.denomBtn}
-                        onPress={() => handleInsertCash(5)}
-                      >
-                        <Text style={styles.denomText}>+ ₱5 Coin</Text>
-                      </TouchableOpacity>
-                      <TouchableOpacity
-                        style={styles.denomBtn}
-                        onPress={() => handleInsertCash(10)}
-                      >
-                        <Text style={styles.denomText}>+ ₱10 Coin</Text>
-                      </TouchableOpacity>
-                      <TouchableOpacity
-                        style={styles.denomBtn}
-                        onPress={() => handleInsertCash(20)}
-                      >
-                        <Text style={styles.denomText}>+ ₱20 Coin</Text>
-                      </TouchableOpacity>
-                    </>
-                  ) : (
-                    <>
-                      <TouchableOpacity
-                        style={styles.denomBtn}
-                        onPress={() => handleInsertCash(20)}
-                      >
-                        <Text style={styles.denomText}>+ ₱20 Bill</Text>
-                      </TouchableOpacity>
-                      <TouchableOpacity
-                        style={styles.denomBtn}
-                        onPress={() => handleInsertCash(50)}
-                      >
-                        <Text style={styles.denomText}>+ ₱50 Bill</Text>
-                      </TouchableOpacity>
-                      <TouchableOpacity
-                        style={styles.denomBtn}
-                        onPress={() => handleInsertCash(100)}
-                      >
-                        <Text style={styles.denomText}>+ ₱100 Bill</Text>
-                      </TouchableOpacity>
-                    </>
-                  )}
+                  {[1, 5, 10, 20].map((coin) => (
+                    <TouchableOpacity
+                      key={coin}
+                      style={styles.denomBtn}
+                      onPress={() => handleInsertCash(coin)}
+                    >
+                      <Text style={styles.denomText}>+ ₱{coin} Coin</Text>
+                    </TouchableOpacity>
+                  ))}
                 </View>
 
                 <TouchableOpacity

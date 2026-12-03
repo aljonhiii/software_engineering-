@@ -4,7 +4,11 @@
  * timer countdown, and simulated machine status integration.
  */
 
+<<<<<<< Updated upstream
 import React, { useEffect, useRef, useState } from 'react';
+=======
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+>>>>>>> Stashed changes
 import {
   View,
   Text,
@@ -21,6 +25,7 @@ import {
   Spacing,
   BorderRadius,
   Shadows,
+  describeServices,
 } from '../constants';
 import { useOrder } from '../store/orderStore';
 import { StepProgress } from '../components/progress';
@@ -29,6 +34,7 @@ import { formatTime } from '../utils';
 import { MachineStatus } from '../types';
 import {
   startCleaningSession,
+  buildCycleStages,
   updateKioskCleaningStatus,
   sendKioskHeartbeat,
   markWashStarted,
@@ -47,13 +53,31 @@ export default function ProgressScreen() {
   } = useResponsive();
 
   const { state, dispatch } = useOrder();
-  const selectedService = state.selectedService;
+  const selectedServices = state.selectedServices;
+  const hasCleaning = selectedServices.length > 0;
+  const programName = describeServices(selectedServices);
+  // Stage plan follows the hardware interlocks: S, then D, then clearance pause, then dryer.
+  const stages = useMemo(
+    () => buildCycleStages(selectedServices, state.selectedAddons),
+    [selectedServices, state.selectedAddons]
+  );
 
   // Machine status state
   const [machineStatus, setMachineStatus] = useState<MachineStatus>(state.machineStatus);
 
   // If this screen goes away before the wash finished (Back, navigation, error), the wash was interrupted
   const washFinishedRef = useRef(false);
+<<<<<<< Updated upstream
+  useEffect(() => {
+    return () => {
+      if (!washFinishedRef.current) {
+        interruptActiveWash();
+      }
+    };
+  }, []);
+
+=======
+>>>>>>> Stashed changes
   useEffect(() => {
     return () => {
       if (!washFinishedRef.current) {
@@ -63,12 +87,10 @@ export default function ProgressScreen() {
   }, []);
 
   useEffect(() => {
-    if (!selectedService) {
+    if (!hasCleaning) {
       router.replace('/');
       return;
     }
-
-    const duration = selectedService.durationMinutes;
 
     // Notify monitoring platform that cleaning cycle has officially started
     markWashStarted(state.orderId);
@@ -76,23 +98,24 @@ export default function ProgressScreen() {
     sendKioskHeartbeat({
       doorLocked: true,
       currentOrderId: state.orderId,
-      currentActivity: `Starting ${selectedService.name} cycle...`,
+      currentActivity: `Starting ${programName} cycle...`,
       status: 'busy',
     });
 
     // Start machine session simulation (or ESP32 connection in future)
     const stopSession = startCleaningSession(
-      duration,
+      stages,
       (status) => {
         setMachineStatus(status);
         dispatch({ type: 'UPDATE_MACHINE_STATUS', status });
 
-        // Transmit live progress heartbeat to Monitoring Platform
+        // Live heartbeat; only the running lane's tank and actuators are consumed
         sendKioskHeartbeat({
           doorLocked: true,
           currentOrderId: state.orderId,
-          currentActivity: `${status.currentStep} (${status.progressPercent}%)`,
+          currentActivity: `${status.currentStep} · ${status.stageDetail ?? ''} (${status.progressPercent}%)`,
           status: 'busy',
+          activeLane: status.activeLane ?? null,
         });
       },
       () => {
@@ -102,7 +125,7 @@ export default function ProgressScreen() {
         sendKioskHeartbeat({
           doorLocked: false,
           currentOrderId: state.orderId,
-          currentActivity: 'Wash cycle completed. Chamber door unlocked.',
+          currentActivity: 'Cycle complete. Electronic door latch unlocked.',
           status: 'online',
         });
         dispatch({ type: 'SET_CLEANING_COMPLETE' });
@@ -113,7 +136,9 @@ export default function ProgressScreen() {
     return () => {
       stopSession();
     };
-  }, [selectedService, dispatch, router, state.orderId]);
+    // Start once per order; stage list is fixed by the time the customer reaches this screen
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.orderId]);
 
   // Developer simulation helper to complete immediately
   const handleFastForward = () => {
@@ -123,7 +148,7 @@ export default function ProgressScreen() {
     sendKioskHeartbeat({
       doorLocked: false,
       currentOrderId: state.orderId,
-      currentActivity: 'Wash cycle completed. Chamber door unlocked.',
+      currentActivity: 'Cycle complete. Electronic door latch unlocked.',
       status: 'online',
     });
     dispatch({ type: 'SET_CLEANING_COMPLETE' });
@@ -137,7 +162,7 @@ export default function ProgressScreen() {
         <View style={[styles.topBarInner, { maxWidth: contentMaxWidth }]}>
           <View style={styles.kioskTitleRow}>
             <View style={styles.livePulse} />
-            <Text style={styles.kioskTitle}>CHAMBER 01 ACTIVE • DOOR MAGNETICALLY LOCKED</Text>
+            <Text style={styles.kioskTitle}>TREATMENT ACTIVE • DOOR LATCH LOCKED</Text>
           </View>
           <Text style={styles.orderBadge}>Session #{state.orderId}</Text>
         </View>
@@ -176,7 +201,7 @@ export default function ProgressScreen() {
               {/* Cycle Stage Progress Component */}
               <Card style={styles.stepsCard}>
                 <Text style={styles.cardHeader}>Active Cycle Stages</Text>
-                <StepProgress currentState={machineStatus.state} />
+                <StepProgress currentState={machineStatus.state} stages={stages} />
               </Card>
 
               {/* Chamber Diagnostics Card */}
@@ -184,8 +209,8 @@ export default function ProgressScreen() {
                 <View style={styles.chamberHeader}>
                   <Ionicons name="lock-closed" size={22} color={Colors.primary} />
                   <View>
-                    <Text style={styles.chamberTitle}>Chamber #01 Sealed & Active</Text>
-                    <Text style={styles.chamberSub}>Automatic sensors regulating water, foam & RPM</Text>
+                    <Text style={styles.chamberTitle}>Shoe Care Station Locked & Active</Text>
+                    <Text style={styles.chamberSub}>ESP32 runs one lane at a time; spray stops fully before drying</Text>
                   </View>
                 </View>
 
@@ -198,7 +223,7 @@ export default function ProgressScreen() {
 
                 <View style={styles.detailRow}>
                   <Text style={styles.detailLabel}>Cleaning Program:</Text>
-                  <Text style={styles.detailValue}>{selectedService?.name}</Text>
+                  <Text style={styles.detailValue}>{programName}</Text>
                 </View>
 
                 {state.selectedAddons.length > 0 && (
@@ -214,6 +239,7 @@ export default function ProgressScreen() {
                   <Text style={styles.detailLabel}>Current Hardware Step:</Text>
                   <Text style={[styles.detailValue, { color: Colors.primary }]}>
                     {machineStatus.currentStep}
+                    {machineStatus.stageDetail ? ` · ${machineStatus.stageDetail}` : ''}
                   </Text>
                 </View>
               </Card>
